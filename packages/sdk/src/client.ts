@@ -8,6 +8,7 @@
  *  - `attempts`  — start or resume an attempt    (REST, via {@link RestTransport})
  *  - `runtime`   — the SCORM data loop            (a {@link ScormTransport})
  *  - `analytics` — overview / course / learner read models
+ *  - `usage`     — usage against the tenant's quotas
  *  - `xapi`      — the built-in LRS               (via {@link XapiClient})
  *  - `cmi5`      — cmi5 courses + registrations   (via {@link Cmi5Client})
  *  - `webhooks`  — endpoints + delivery log       (via {@link WebhooksClient})
@@ -36,6 +37,7 @@ import {
   type LearnerAnalytics,
   type PackageValidationReport,
   type ScoreDistribution,
+  type TenantUsage,
   type TrendsQuery,
   type UploadCourseOptions,
 } from './resources.js';
@@ -107,6 +109,11 @@ export interface AnalyticsApi {
   scores(courseId: string, query?: { bins?: number }, options?: RequestOptions): Promise<ScoreDistribution>;
 }
 
+export interface UsageApi {
+  /** Usage against each quota; a null `limit` means unlimited. */
+  get(options?: RequestOptions): Promise<TenantUsage>;
+}
+
 export class ScormClient {
   /** The shared HTTP client. Exposed for one-off calls to endpoints the facade does not wrap. */
   readonly http: HttpClient;
@@ -138,6 +145,7 @@ export class ScormClient {
   readonly courses: CoursesApi;
   readonly attempts: AttemptsApi;
   readonly analytics: AnalyticsApi;
+  readonly usage: UsageApi;
 
   constructor(opts: ScormClientOptions) {
     const { transport, ...httpOpts } = opts;
@@ -178,6 +186,10 @@ export class ScormClient {
       learner: (learnerId, options) => resources.getLearnerAnalytics(learnerId, options),
       trends: (query, options) => resources.getTrends(query, options),
       scores: (courseId, query, options) => resources.getScoreDistribution(courseId, query, options),
+    };
+
+    this.usage = {
+      get: (options) => resources.getUsage(options),
     };
   }
 }

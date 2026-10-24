@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { ResourceClient } from './resources.js';
+import { ScormQuotaError } from './errors.js';
 import type { FetchLike } from './http/http-client.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -122,6 +123,42 @@ describe('ResourceClient', () => {
     expect((init.body as FormData).get('file')).toBeInstanceOf(Blob);
     expect(res.valid).toBe(false);
     expect(res.errors[0]?.code).toBe('missing_launch_file');
+  });
+
+  it('fetches usage against the tenant quotas', async () => {
+    const usage = {
+      period: { start: '2026-10-01T00:00:00.000Z', end: '2026-11-01T00:00:00.000Z' },
+      quotas: {
+        courses: { used: 3, limit: 10 },
+        learners: { used: 40, limit: null },
+        attemptsPerMonth: { used: 12, limit: 500 },
+        storageBytes: { used: 1024, limit: null },
+      },
+    };
+    const fetchMock = vi.fn<FetchLike>(async () => jsonResponse(usage));
+    const rc = new ResourceClient({ baseUrl: 'https://x/v1', apiKey: 'k', fetch: fetchMock, retries: 0 });
+    const res = await rc.getUsage();
+    expect(fetchMock.mock.calls[0]![0]).toBe('https://x/v1/usage');
+    expect(res.quotas.courses).toEqual({ used: 3, limit: 10 });
+    expect(res.quotas.learners.limit).toBeNull();
+  });
+
+  it('rejects an upload refused for quota with a ScormQuotaError', async () => {
+    const fetchMock = vi.fn<FetchLike>(async () =>
+      jsonResponse(
+        {
+          code: 'quota_exceeded',
+          message: 'Quota for courses reached (10 of 10)',
+          details: { resource: 'courses', limit: 10, used: 10, requested: 1 },
+        },
+        403,
+      ),
+    );
+    const rc = new ResourceClient({ baseUrl: 'https://x/v1', apiKey: 'k', fetch: fetchMock, retries: 0 });
+    const err = await rc.uploadCourse(new Blob(['zip-bytes'])).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ScormQuotaError);
+    expect((err as ScormQuotaError).quota).toEqual({ resource: 'courses', limit: 10, used: 10, requested: 1 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('surfaces HTTP errors', async () => {

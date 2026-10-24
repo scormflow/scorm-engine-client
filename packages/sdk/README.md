@@ -381,6 +381,7 @@ Typed error hierarchy:
 - `ScormError` — base
 - `ScormHttpError` — non-2xx response, includes status + body
   - `ScormRateLimitError` — `429`: the tenant used up its request budget; carries `retryAfterMs` and `rateLimit`
+  - `ScormQuotaError` — `403 quota_exceeded`: an upload, release or attempt start would go over a tenant quota; carries `quota` (`{ resource, limit, used, requested }`)
 - `ScormNetworkError` — fetch / connection failure
 - `ScormTimeoutError` — request exceeded timeout
 - `ScormAbortError` — caller cancelled the request
@@ -415,6 +416,31 @@ const http = new HttpClient({
     if (budget && budget.remaining < 10) console.warn('close to the rate limit', budget);
   },
 });
+```
+
+### Quotas
+
+When the operator caps tenants (`QUOTA_*` on the engine, or per-tenant limits
+from a billing plan), `client.usage.get()` reports usage against each limit —
+`courses`, `learners`, `attemptsPerMonth` and `storageBytes`, with a null
+`limit` for unlimited ones. A refused upload, release or attempt start rejects
+with a `ScormQuotaError` and is not retried; resuming an open attempt is never
+refused. The engine also sends `tenant.quota.alert` webhooks
+(`TenantQuotaAlertEventData`) at the alert threshold and when a quota fills.
+
+```ts
+import { ScormQuotaError } from '@scormflow/sdk';
+
+try {
+  await client.courses.upload(file);
+} catch (err) {
+  if (err instanceof ScormQuotaError) {
+    showUpgradePrompt(err.quota.resource, err.quota.limit);
+  }
+}
+
+const { quotas } = await client.usage.get();
+console.log(`${quotas.courses.used} of ${quotas.courses.limit ?? '∞'} courses`);
 ```
 
 ## Status

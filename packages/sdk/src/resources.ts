@@ -10,6 +10,7 @@ import {
   ScormHttpError,
   ScormNetworkError,
   ScormAbortError,
+  type QuotaResource,
   type ScormErrorBody,
 } from './errors.js';
 import type { ScormVersion } from './transport.js';
@@ -137,6 +138,29 @@ export interface ScoreDistribution {
   averageScore: number | null;
   medianScore: number | null;
   bins: ScoreBin[];
+}
+
+export interface QuotaUsage {
+  used: number;
+  /** Null when the resource is unlimited. */
+  limit: number | null;
+}
+
+/** What `GET /usage` returns. */
+export interface TenantUsage {
+  /** The calendar month (UTC) `attemptsPerMonth` counts. */
+  period: { start: string; end: string };
+  quotas: Record<QuotaResource, QuotaUsage>;
+}
+
+/** `data` of a `tenant.quota.alert` event. */
+export interface TenantQuotaAlertEventData {
+  /** `threshold` when usage reached `alertThreshold` of the limit, `exhausted` at the limit. */
+  level: 'threshold' | 'exhausted';
+  resource: QuotaResource;
+  used: number;
+  limit: number;
+  alertThreshold: number;
 }
 
 export interface EngineHealth {
@@ -382,6 +406,13 @@ export class ResourceClient {
       query: { bins: query.bins },
       ...(options?.signal ? { signal: options.signal } : {}),
     });
+  }
+
+  // ---- usage ---------------------------------------------------------------
+
+  /** The tenant's usage against each quota (courses, learners, attempts this month, storage). */
+  getUsage(options?: { signal?: AbortSignal }): Promise<TenantUsage> {
+    return this.http.get<TenantUsage>('usage', options?.signal ? { signal: options.signal } : {});
   }
 }
 

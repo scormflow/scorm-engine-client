@@ -64,7 +64,34 @@ export class ScormRateLimitError extends ScormHttpError {
   }
 }
 
-/** Build the error for a failed response — a {@link ScormRateLimitError} for 429s. */
+export type QuotaResource = 'courses' | 'learners' | 'attemptsPerMonth' | 'storageBytes';
+
+export interface QuotaExceededDetails {
+  resource: QuotaResource;
+  limit: number;
+  used: number;
+  requested: number;
+}
+
+/**
+ * A `403 quota_exceeded`: the upload, release or attempt start would take the
+ * tenant over a quota. Nothing was written; retrying only helps once usage
+ * drops (a course is deleted, the month rolls over) or the limit is raised.
+ */
+export class ScormQuotaError extends ScormHttpError {
+  override readonly name: string = 'ScormQuotaError';
+  readonly quota: QuotaExceededDetails;
+
+  constructor(body: ScormErrorBody & { details: Record<string, unknown> }, fallbackMessage: string, raw: unknown) {
+    super(403, body, fallbackMessage, raw);
+    this.quota = body.details as unknown as QuotaExceededDetails;
+  }
+}
+
+/**
+ * Build the error for a failed response — a {@link ScormRateLimitError} for
+ * 429s, a {@link ScormQuotaError} for quota refusals.
+ */
 export function createHttpError(
   status: number,
   headers: { get(name: string): string | null },
@@ -72,6 +99,9 @@ export function createHttpError(
   fallbackMessage: string,
 ): ScormHttpError {
   const body = (raw ?? undefined) as ScormErrorBody | undefined;
+  if (status === 403 && body?.code === 'quota_exceeded' && body.details) {
+    return new ScormQuotaError({ ...body, details: body.details }, fallbackMessage, raw);
+  }
   if (status === 429) {
     return new ScormRateLimitError(
       body,

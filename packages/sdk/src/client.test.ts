@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ScormClient, createScormClient } from './client.js';
 import { MemoryTransport } from './transports/memory.js';
+import { ScormQuotaError } from './errors.js';
 import type { FetchLike } from './http/http-client.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -40,6 +41,32 @@ describe('ScormClient', () => {
     expect(url.pathname).toBe('/v1/courses/c%201/launch-url');
     expect(Object.fromEntries(url.searchParams)).toEqual({ attemptId: 'a1', scoId: 'ITEM-2' });
     expect(launch).toEqual(body);
+  });
+
+  it('routes usage.get to GET /usage and surfaces attempt quota refusals as ScormQuotaError', async () => {
+    const fetchMock = vi
+      .fn<FetchLike>()
+      .mockResolvedValueOnce(jsonResponse({ period: { start: 's', end: 'e' }, quotas: { attemptsPerMonth: { used: 5, limit: 5 } } }))
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            code: 'quota_exceeded',
+            message: 'Quota for attemptsPerMonth reached (5 of 5)',
+            details: { resource: 'attemptsPerMonth', limit: 5, used: 5, requested: 1 },
+          },
+          403,
+        ),
+      );
+    const client = new ScormClient({ baseUrl: 'https://x/v1', apiKey: 'k', fetch: fetchMock, retries: 2 });
+
+    expect((await client.usage.get()).quotas.attemptsPerMonth).toEqual({ used: 5, limit: 5 });
+    expect(fetchMock.mock.calls[0]![0]).toBe('https://x/v1/usage');
+
+    const err = await client.attempts.start('c1', { learnerId: 'u1' }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ScormQuotaError);
+    expect((err as ScormQuotaError).quota.resource).toBe('attemptsPerMonth');
+    // A quota refusal is not retried.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('routes courses.list / courses.get through the REST surface', async () => {

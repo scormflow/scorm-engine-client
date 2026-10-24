@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createHttpError,
   ScormError,
   ScormHttpError,
+  ScormQuotaError,
   ScormNetworkError,
   ScormTimeoutError,
   ScormAbortError,
@@ -51,6 +53,29 @@ describe('ScormHttpError', () => {
     const raw = { code: 'oops', extra: 'field' };
     const e = new ScormHttpError(500, raw, 'fallback', raw);
     expect(e.body).toBe(raw);
+  });
+});
+
+describe('createHttpError', () => {
+  const noHeaders = { get: () => null };
+
+  it('builds a ScormQuotaError for a 403 quota_exceeded with its details', () => {
+    const body = {
+      code: 'quota_exceeded',
+      message: 'Quota for learners reached (50 of 50)',
+      details: { resource: 'learners', limit: 50, used: 50, requested: 1 },
+    };
+    const e = createHttpError(403, noHeaders, body, 'POST /x → 403');
+    expect(e).toBeInstanceOf(ScormQuotaError);
+    expect(e.name).toBe('ScormQuotaError');
+    expect(e.status).toBe(403);
+    expect((e as ScormQuotaError).quota).toEqual({ resource: 'learners', limit: 50, used: 50, requested: 1 });
+  });
+
+  it('keeps other 403s, and quota codes without details, as plain ScormHttpErrors', () => {
+    expect(createHttpError(403, noHeaders, { code: 'forbidden' }, 'x')).not.toBeInstanceOf(ScormQuotaError);
+    expect(createHttpError(403, noHeaders, { code: 'quota_exceeded' }, 'x')).not.toBeInstanceOf(ScormQuotaError);
+    expect(createHttpError(403, noHeaders, undefined, 'x').code).toBe('http_403');
   });
 });
 

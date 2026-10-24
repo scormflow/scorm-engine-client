@@ -15,12 +15,13 @@ export {
   ScormError,
   ScormHttpError,
   ScormRateLimitError,
+  ScormQuotaError,
   ScormNetworkError,
   ScormTimeoutError,
   ScormAbortError,
   isRetryableStatus,
 } from './errors.js';
-export type { ScormErrorBody } from './errors.js';
+export type { QuotaExceededDetails, QuotaResource, ScormErrorBody } from './errors.js';
 export { parseRateLimit } from './http/retry.js';
 export type { RateLimitInfo } from './http/retry.js';
 
@@ -49,6 +50,9 @@ export type {
   TrendsQuery,
   ScoreBin,
   ScoreDistribution,
+  QuotaUsage,
+  TenantQuotaAlertEventData,
+  TenantUsage,
   UploadCourseOptions,
   EngineHealth,
   ReadinessReport,
@@ -255,6 +259,7 @@ export type {
   CoursesApi,
   AttemptsApi,
   AnalyticsApi,
+  UsageApi,
 } from './client.js';
 
 export { RestTransport } from './transports/rest.js';
