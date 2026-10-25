@@ -392,6 +392,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                403: components["responses"]["QuotaExceeded"];
                 /** @description Invalid SCORM package (malformed ZIP or manifest) */
                 422: {
                     headers: {
@@ -918,6 +919,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                403: components["responses"]["QuotaExceeded"];
                 404: components["responses"]["NotFound"];
             };
         };
@@ -1361,6 +1363,29 @@ export interface paths {
                 };
             };
         };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The tenant's usage against each quota
+         * @description Counted live from the database. `attemptsPerMonth` covers the calendar
+         *     month (UTC) in `period`; the other resources are totals. Storage is the
+         *     uncompressed size of every stored release. A null `limit` means the
+         *     resource is unlimited.
+         */
+        get: operations["getTenantUsage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5042,7 +5067,7 @@ export interface components {
             locations: components["schemas"]["HeatmapLocation"][];
         };
         /** @enum {string} */
-        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
+        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "tenant.quota.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
         WebhookEndpoint: {
             id: string;
             /** Format: uri */
@@ -5469,6 +5494,26 @@ export interface components {
             alerting: boolean;
             exhausted: boolean;
         };
+        QuotaUsage: {
+            used: number;
+            /** @description Null when unlimited. */
+            limit: number | null;
+        };
+        TenantUsage: {
+            /** @description The calendar month (UTC) `attemptsPerMonth` counts. */
+            period: {
+                /** Format: date-time */
+                start: string;
+                /** Format: date-time */
+                end: string;
+            };
+            quotas: {
+                courses: components["schemas"]["QuotaUsage"];
+                learners: components["schemas"]["QuotaUsage"];
+                attemptsPerMonth: components["schemas"]["QuotaUsage"];
+                storageBytes: components["schemas"]["QuotaUsage"];
+            };
+        };
         AiCall: {
             id: string;
             feature: string;
@@ -5507,6 +5552,19 @@ export interface components {
         };
         /** @description Request was malformed. */
         BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /**
+         * @description The request would take the tenant over a quota; nothing was written.
+         *     Code `quota_exceeded`; `details` holds `resource`, `limit`, `used` and
+         *     `requested`.
+         */
+        QuotaExceeded: {
             headers: {
                 [name: string]: unknown;
             };
@@ -5753,6 +5811,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["QuotaExceeded"];
             404: components["responses"]["NotFound"];
             /** @description The label is already used by another release of this course. */
             409: {
@@ -5932,6 +5991,27 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+        };
+    };
+    getTenantUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Usage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantUsage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
 }
