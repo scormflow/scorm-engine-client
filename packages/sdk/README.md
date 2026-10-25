@@ -381,7 +381,7 @@ Typed error hierarchy:
 - `ScormError` — base
 - `ScormHttpError` — non-2xx response, includes status + body
   - `ScormRateLimitError` — `429`: the tenant used up its request budget; carries `retryAfterMs` and `rateLimit`
-  - `ScormQuotaError` — `403 quota_exceeded`: an upload, release or attempt start would go over a tenant quota; carries `quota` (`{ resource, limit, used, requested }`)
+  - `ScormQuotaError` — `403 quota_exceeded`: an upload, release, attempt start, cmi5 import or cmi5 registration would go over a tenant quota; carries `quota` (`{ resource, limit, used, requested }`)
 - `ScormNetworkError` — fetch / connection failure
 - `ScormTimeoutError` — request exceeded timeout
 - `ScormAbortError` — caller cancelled the request
@@ -425,7 +425,9 @@ from a billing plan), `client.usage.get()` reports usage against each limit —
 `courses`, `learners`, `attemptsPerMonth` and `storageBytes`, with a null
 `limit` for unlimited ones. A refused upload, release or attempt start rejects
 with a `ScormQuotaError` and is not retried; resuming an open attempt is never
-refused. The engine also sends `tenant.quota.alert` webhooks
+refused. cmi5 shares these quotas: `client.cmi5.importCourse()` counts as a
+course (and its package as storage), and `client.cmi5.register()` as an attempt
+plus, for an actor the tenant has not registered before, a learner. The engine also sends `tenant.quota.alert` webhooks
 (`TenantQuotaAlertEventData`) at the alert threshold and when a quota fills.
 
 ```ts

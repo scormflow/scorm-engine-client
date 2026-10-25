@@ -11,6 +11,7 @@ import {
   type Cmi5LaunchData,
 } from './cmi5.js';
 import { ScormClient } from './client.js';
+import { ScormQuotaError } from './errors.js';
 import type { FetchLike } from './http/http-client.js';
 
 const ACTOR = { objectType: 'Agent' as const, mbox: 'mailto:ada@example.com' };
@@ -261,6 +262,31 @@ describe('Cmi5Client', () => {
     const body = fetchMock.mock.calls[0]![1].body as FormData;
     expect(body.get('title')).toBe('T');
     expect(body.get('file')).toBeInstanceOf(Blob);
+  });
+
+  it('surfaces quota refusals on import and registration as ScormQuotaError, without retrying', async () => {
+    const refusal = (resource: string) =>
+      jsonResponse(
+        {
+          code: 'quota_exceeded',
+          message: `Quota for ${resource} reached (1 of 1)`,
+          details: { resource, limit: 1, used: 1, requested: 1 },
+        },
+        403,
+      );
+    const fetchMock = vi
+      .fn<FetchLike>()
+      .mockResolvedValueOnce(refusal('courses'))
+      .mockResolvedValueOnce(refusal('learners'));
+    const client = new Cmi5Client({ baseUrl: 'https://e/api/v1', fetch: fetchMock, retries: 3, retryBaseMs: 0 });
+
+    const imported = await client.importCourse(new Blob(['<courseStructure/>'])).catch((e: unknown) => e);
+    expect(imported).toBeInstanceOf(ScormQuotaError);
+    expect((imported as ScormQuotaError).quota).toEqual({ resource: 'courses', limit: 1, used: 1, requested: 1 });
+
+    const registered = await client.register({ courseId: 'c1', actor: ACTOR }).catch((e: unknown) => e);
+    expect((registered as ScormQuotaError).quota.resource).toBe('learners');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('is exposed on the ScormClient facade', () => {
