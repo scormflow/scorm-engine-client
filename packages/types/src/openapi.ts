@@ -2248,6 +2248,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                403: components["responses"]["QuotaExceeded"];
                 /** @description Invalid package or course structure */
                 422: {
                     headers: {
@@ -2403,6 +2404,7 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                403: components["responses"]["QuotaExceeded"];
                 404: components["responses"]["NotFound"];
             };
         };
