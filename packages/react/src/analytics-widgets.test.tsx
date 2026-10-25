@@ -16,7 +16,13 @@ import {
   niceScale,
 } from './analytics-widgets.js';
 import { ScormProvider } from './scorm-context.js';
-import { useAnalyticsOverview, useAnalyticsTrends, useLearnerAnalytics, useScoreDistribution } from './use-analytics.js';
+import {
+  useAnalyticsOverview,
+  useAnalyticsTrends,
+  useLearnerAnalytics,
+  useScoreDistribution,
+  useTenantUsage,
+} from './use-analytics.js';
 
 // SSR runs no effects: hooks are asserted through their initial state and the
 // rendering through the presentational views.
@@ -93,6 +99,14 @@ describe('analytics hooks', () => {
     }
     expect(renderToStaticMarkup(<Probe id="x" />)).toContain('true:true:true:true');
     expect(renderToStaticMarkup(<Probe id={null} />)).toContain('true:true:false:false');
+  });
+
+  it('start loading tenant usage straight away', () => {
+    function Probe() {
+      const usage = useTenantUsage(resources);
+      return <span>{`${usage.loading}:${usage.data === null}`}</span>;
+    }
+    expect(renderToStaticMarkup(<Probe />)).toContain('true:true');
   });
 });
 

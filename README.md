@@ -413,6 +413,7 @@ Checkboxes reflect the actual state of `main`.
 - [x] Certificate viewer — `<ScormCertificate attemptId={id} />`, `client.certificates`, `useCertificate` / `useCertificates`
 - [x] Live engine events — `client.events.stream()` (SSE over `fetch`, auto-reconnect) + `useEngineEvents`
 - [x] Engine plugins — `client.plugins` (list, any plugin's routes, analytics plugin's live activity) + `useLiveActivity` / `usePlugins`
+- [x] Tenant quotas — `client.usage.get()`, `ScormQuotaError` for `403 quota_exceeded`, `tenant.quota.alert` webhook type, `useTenantUsage`
 
 ### Phase 3 — Category-defining
 - [x] Session replay — `client.replay` (timelines, course heatmaps), opt-in capture (`ReplayRecorder`, `attachReplayCapture`, `replay` option on the player), `<SessionReplay/>`, `<CourseHeatmap/>`, `useSessionReplay` / `useCourseHeatmap` / `useReplayPlayback`

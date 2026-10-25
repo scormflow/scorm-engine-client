@@ -42,6 +42,7 @@ export {
   useAnalyticsTrends,
   useLearnerAnalytics,
   useScoreDistribution,
+  useTenantUsage,
 } from './use-analytics.js';
 export {
   AnalyticsDashboard,

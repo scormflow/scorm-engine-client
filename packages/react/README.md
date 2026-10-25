@@ -348,7 +348,8 @@ import { AnalyticsDashboard, AnalyticsTrendChart, ScoreDistributionChart } from 
 their own. Every widget has a `*View` twin that renders already-fetched data, and
 the hooks — `useAnalyticsOverview`, `useAnalyticsTrends(resources, { days,
 courseId })`, `useScoreDistribution(resources, courseId, bins)`,
-`useLearnerAnalytics` — fetch it. Charts are inline SVG with no chart library:
+`useLearnerAnalytics` — fetch it; `useTenantUsage(resources)` reads usage against
+the tenant's quotas for plan pages. Charts are inline SVG with no chart library:
 hover tooltips, a "Show table" view, and series colors from
 `--scormflow-series-1` / `--scormflow-series-2` (set both for dark mode).
 
