@@ -3312,7 +3312,9 @@ export interface paths {
                     /** @description The learner's id in your system. */
                     learnerId?: string;
                     courseId?: string;
-                    status?: "valid" | "revoked";
+                    status?: "valid" | "revoked" | "expired";
+                    /** @description Only valid certificates that expire within this many days. Combines with `status=valid` only. */
+                    expiringWithinDays?: number;
                     limit?: number;
                     /** @description The previous page's `nextCursor`. */
                     before?: string;
@@ -4864,7 +4866,7 @@ export interface components {
              */
             serial: string;
             /** @enum {string} */
-            status: "valid" | "revoked";
+            status: "valid" | "revoked" | "expired";
             attemptId: string;
             courseId: string;
             /** @description The learner's id in your system. */
@@ -4879,6 +4881,11 @@ export interface components {
             completedAt: string;
             /** Format: date-time */
             issuedAt: string;
+            /**
+             * Format: date-time
+             * @description Null when the certificate never expires.
+             */
+            expiresAt: string | null;
             /** Format: date-time */
             revokedAt: string | null;
             revokedReason: string | null;
@@ -4886,10 +4893,11 @@ export interface components {
             pdfUrl: string;
         };
         CertificateVerification: {
+            /** @description True only while the certificate is neither revoked nor expired. */
             valid: boolean;
             serial: string;
             /** @enum {string} */
-            status: "valid" | "revoked";
+            status: "valid" | "revoked" | "expired";
             learnerName: string;
             courseTitle: string;
             /** @description The issuing organization (`CERTIFICATE_ISSUER`). */
@@ -4898,6 +4906,8 @@ export interface components {
             completedAt: string;
             /** Format: date-time */
             issuedAt: string;
+            /** Format: date-time */
+            expiresAt: string | null;
             /** Format: date-time */
             revokedAt: string | null;
         };
