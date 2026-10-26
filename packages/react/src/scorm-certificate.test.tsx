@@ -26,6 +26,7 @@ const CERT: Certificate = {
   scorePercent: 92.4,
   completedAt: '2026-10-12T23:30:00.000Z',
   issuedAt: '2026-10-12T23:30:01.000Z',
+  expiresAt: null,
   revokedAt: null,
   revokedReason: null,
   pdfUrl: '/api/v1/certificates/cert_1/pdf',
@@ -73,6 +74,20 @@ describe('ScormCertificateView', () => {
     expect(html).not.toContain('Score');
     expect(html).toContain('Revoked');
     expect(html).toContain('data-status="revoked"');
+  });
+
+  it('shows the expiry date and flags expired certificates', () => {
+    const expiring = { ...CERT, expiresAt: '2027-10-12T23:30:00.000Z' };
+    const valid = renderToStaticMarkup(<ScormCertificateView certificate={expiring} locale="en-US" />);
+    expect(valid).toContain('Score 92% · Valid until October 12, 2027');
+    expect(valid).not.toContain('Expired');
+
+    const expired = renderToStaticMarkup(
+      <ScormCertificateView certificate={{ ...expiring, status: 'expired' }} locale="en-US" />,
+    );
+    expect(expired).toContain('Expired');
+    expect(expired).toContain('data-status="expired"');
+    expect(expired).not.toContain('Revoked');
   });
 
   it('renders a link download when given an href, else a button', () => {

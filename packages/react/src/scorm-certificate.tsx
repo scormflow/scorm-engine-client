@@ -118,9 +118,9 @@ export function ScormCertificateView({
   onDownload,
   downloading = false,
 }: ScormCertificateViewProps): JSX.Element {
-  const revoked = certificate.status === 'revoked';
   const meta = [`Completed ${formatCertificateDate(certificate.completedAt, locale)}`];
   if (certificate.scorePercent !== null) meta.push(`Score ${Math.round(certificate.scorePercent)}%`);
+  if (certificate.expiresAt) meta.push(`Valid until ${formatCertificateDate(certificate.expiresAt, locale)}`);
 
   return (
     <section
@@ -135,9 +135,9 @@ export function ScormCertificateView({
       <p style={courseStyle}>{certificate.courseTitle}</p>
       <p style={metaStyle}>{meta.join(' · ')}</p>
       <p style={metaStyle}>Certificate ID {certificate.serial}</p>
-      {revoked ? (
+      {certificate.status !== 'valid' ? (
         <span style={revokedStyle} role="status">
-          Revoked
+          {certificate.status === 'revoked' ? 'Revoked' : 'Expired'}
         </span>
       ) : null}
       <div>
