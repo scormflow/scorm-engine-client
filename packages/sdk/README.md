@@ -248,10 +248,15 @@ const href = client.certificates.attemptPdfUrl(attemptId, { token, download: tru
 const page = await client.certificates.list({ learnerId: 'learner-42', status: 'valid' });
 await client.certificates.revoke(page.data[0]!.id, 'Issued in error');
 const { certificate, created } = await client.certificates.issue(attemptId); // backfill; 409 if not eligible
+const due = await client.certificates.list({ expiringWithinDays: 30 });     // renewal reminders
 
 // Public — anyone holding the printed code
-const result = await client.certificates.verify('7KQ2-M9XD-4TPA');  // null if unknown; result.valid is false once revoked
+const result = await client.certificates.verify('7KQ2-M9XD-4TPA');  // null if unknown; result.valid is false once revoked or expired
 ```
+
+When the engine sets `CERTIFICATE_VALIDITY_DAYS`, each certificate carries an
+`expiresAt` and reports `status: 'expired'` after it (`'revoked'` takes
+precedence). `<ScormCertificate/>` shows the date and an Expired badge.
 
 ## Live events
 

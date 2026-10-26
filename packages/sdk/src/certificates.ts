@@ -12,7 +12,8 @@
 import { ScormHttpError } from './errors.js';
 import { HttpClient, type HttpClientOptions } from './http/http-client.js';
 
-export type CertificateStatus = 'valid' | 'revoked';
+/** `revoked` wins over `expired` when both apply. */
+export type CertificateStatus = 'valid' | 'revoked' | 'expired';
 
 export interface Certificate {
   id: string;
@@ -31,6 +32,8 @@ export interface Certificate {
   scorePercent: number | null;
   completedAt: string;
   issuedAt: string;
+  /** Null when the certificate never expires (`CERTIFICATE_VALIDITY_DAYS` unset on the engine). */
+  expiresAt: string | null;
   revokedAt: string | null;
   revokedReason: string | null;
   /** Server-relative path of the PDF (API key auth). */
@@ -39,7 +42,7 @@ export interface Certificate {
 
 /** What anyone holding the printed code can learn from `verify`. */
 export interface CertificateVerification {
-  /** False once the certificate is revoked. */
+  /** False once the certificate is revoked or expired. */
   valid: boolean;
   serial: string;
   status: CertificateStatus;
@@ -48,6 +51,7 @@ export interface CertificateVerification {
   issuer: string;
   completedAt: string;
   issuedAt: string;
+  expiresAt: string | null;
   revokedAt: string | null;
 }
 
@@ -56,6 +60,8 @@ export interface CertificateQuery {
   learnerId?: string;
   courseId?: string;
   status?: CertificateStatus;
+  /** Only valid certificates that expire within this many days (1–3650), e.g. for renewal reminders. */
+  expiringWithinDays?: number;
   /** 1–100, default 25. */
   limit?: number;
   /** The previous page's `pagination.nextCursor`. */
@@ -85,6 +91,7 @@ export interface CertificateEventData {
   scorePercent: number | null;
   completedAt: string;
   issuedAt: string;
+  expiresAt: string | null;
   revokedAt: string | null;
   revokedReason: string | null;
 }

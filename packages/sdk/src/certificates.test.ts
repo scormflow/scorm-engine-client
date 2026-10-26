@@ -19,6 +19,7 @@ const CERT: Certificate = {
   scorePercent: 90,
   completedAt: '2026-10-12T09:30:00.000Z',
   issuedAt: '2026-10-12T09:30:01.000Z',
+  expiresAt: null,
   revokedAt: null,
   revokedReason: null,
   pdfUrl: '/api/v1/certificates/cert_1/pdf',
@@ -51,6 +52,16 @@ describe('CertificatesClient', () => {
     expect((calls[0]!.init.headers as Record<string, string>)['X-API-Key']).toBe('sk_test');
 
     expect(await client.get('cert_1')).toEqual(CERT);
+  });
+
+  it('lists expired and soon-to-expire certificates', async () => {
+    const { client, calls } = setup(() => jsonResponse({ data: [], pagination: { nextCursor: null, hasMore: false } }));
+    await client.list({ status: 'expired' });
+    await client.list({ courseId: 'course_1', expiringWithinDays: 30 });
+    expect(calls.map((c) => c.url)).toEqual([
+      `${BASE}/certificates?status=expired`,
+      `${BASE}/certificates?courseId=course_1&expiringWithinDays=30`,
+    ]);
   });
 
   it('downloads PDFs as Blobs with an application/pdf Accept', async () => {
