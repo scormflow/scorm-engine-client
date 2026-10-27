@@ -248,6 +248,9 @@ export type {
   ReplayCaptureUrlOptions,
 } from './embed.js';
 
+export { AuditClient, AUDIT_ACTIONS, AUDIT_ACTOR_HEADER } from './audit.js';
+export type { AuditAction, AuditEntry, AuditList, AuditQuery } from './audit.js';
+
 export { ScormClient, createScormClient } from './client.js';
 export type {
   ScormClientOptions,

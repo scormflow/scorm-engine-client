@@ -41,6 +41,7 @@ namespaces:
 | `client.certificates` | completion certificates, PDFs, revocation, public verification — see [Certificates](#certificates) |
 | `client.events` | the live event stream (Server-Sent Events) — see [Live events](#live-events) |
 | `client.plugins` | installed engine plugins, live activity, any plugin's routes — see [Plugins](#plugins) |
+| `client.audit` | the compliance audit log, CSV export — see [Audit log](#audit-log) |
 
 `client.http` (the shared `HttpClient`), `client.rest` (the `RestTransport`) and
 `client.resources` (the `ResourceClient`) stay reachable for endpoints the
@@ -251,6 +252,32 @@ const { certificate, created } = await client.certificates.issue(attemptId); // 
 
 // Public — anyone holding the printed code
 const result = await client.certificates.verify('7KQ2-M9XD-4TPA');  // null if unknown; result.valid is false once revoked
+```
+
+## Audit log
+
+The engine records every administrative request made with an API key —
+course uploads, deletions, releases and rollbacks, cmi5 imports and waivers,
+certificate issue and revocation, webhook and AI provider changes — refused
+ones included (`outcome: 'failure'`). `client.audit` (or a standalone
+`AuditClient`) reads it:
+
+```ts
+const page = await client.audit.list({ resourceId: courseId });           // newest first
+const failures = await client.audit.list({ outcome: 'failure', since: '2026-10-01T00:00:00Z' });
+const next = await client.audit.list({ before: page.pagination.nextCursor! });
+const csv = await client.audit.listCsv({ action: 'certificate.revoke' });
+```
+
+The API key belongs to your backend, so the engine can't tell which of your
+users asked. Send their id in `X-Audit-Actor` and it is stored with the entry —
+for example with a client per incoming request:
+
+```ts
+import { AUDIT_ACTOR_HEADER, ScormClient } from '@scormflow/sdk';
+
+const asUser = new ScormClient({ baseUrl, apiKey, headers: { [AUDIT_ACTOR_HEADER]: user.email } });
+await asUser.courses.delete(courseId);   // audit entry: course.delete, actor = user.email
 ```
 
 ## Live events
