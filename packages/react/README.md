@@ -330,6 +330,17 @@ the certificate (`data` is `null` until issued; `refetch` after completion),
 `useCertificates(client.certificates, query)` pages the tenant's list, and
 `<ScormCertificateView certificate={…} />` is the presentational card on its own.
 
+## Audit log
+
+`useAuditLog(client.audit, query)` loads one page of the engine's compliance
+audit log (who changed what, refusals included) for a back-office screen; it
+needs an API-key client. Pass `pagination.nextCursor` back as `query.before`
+for the next page:
+
+```tsx
+const { data, loading } = useAuditLog(client.audit, { resourceId: courseId, outcome: 'failure' });
+```
+
 ## Analytics widgets
 
 Dashboard components over the engine's `/analytics/*` endpoints (they need the

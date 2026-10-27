@@ -115,6 +115,7 @@ export { appendEngineEvent, useEngineEvents } from './use-engine-events.js';
 export type { UseEngineEventsOptions, UseEngineEventsResult } from './use-engine-events.js';
 
 export { useCertificate, useCertificates } from './use-certificates.js';
+export { useAuditLog } from './use-audit.js';
 export { useLiveActivity, usePlugins, topEventTypes } from './use-plugins.js';
 export type { UseLiveActivityOptions } from './use-plugins.js';
 export { ScormCertificate, ScormCertificateView, formatCertificateDate } from './scorm-certificate.js';
