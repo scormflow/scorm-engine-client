@@ -4198,6 +4198,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tenant's audit log, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    action?: components["schemas"]["AuditAction"];
+                    /** @description Entries about this resource (the id in the request path, or the created resource's id). */
+                    resourceId?: string;
+                    apiKeyId?: string;
+                    /** @description Exact `X-Audit-Actor` value. */
+                    actor?: string;
+                    outcome?: "success" | "failure";
+                    /** @description Only entries at or after this instant. */
+                    since?: string;
+                    /** @description Only entries before this instant; pass the previous page's `nextCursor` to page. */
+                    before?: string;
+                    limit?: number;
+                    /** @description `csv` to download the page as CSV (next cursor in `X-Next-Cursor`). */
+                    format?: "json" | "csv";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Audit entries */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AuditEntry"][];
+                            pagination: components["schemas"]["Pagination"];
+                        };
+                        "text/csv": string;
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit-log/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The actions the audit log records */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Actions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AuditAction"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5486,6 +5582,31 @@ export interface components {
             redactions: number;
             latencyMs: number;
             error: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @enum {string} */
+        AuditAction: "course.create" | "course.delete" | "course.version.publish" | "course.version.update" | "course.rollback" | "cmi5.course.create" | "cmi5.course.delete" | "cmi5.registration.waive" | "certificate.issue" | "certificate.revoke" | "webhook.create" | "webhook.update" | "webhook.delete" | "webhook.secret.rotate" | "webhook.test" | "webhook.delivery.retry" | "ai.provider.update" | "ai.provider.delete";
+        AuditEntry: {
+            id: string;
+            action: components["schemas"]["AuditAction"];
+            /**
+             * @description `failure` when the engine answered 4xx or 5xx.
+             * @enum {string}
+             */
+            outcome: "success" | "failure";
+            statusCode: number;
+            /** @description The id in the request path, or the created resource's id. */
+            resourceId: string | null;
+            /** @description The API key that made the request. */
+            apiKeyId: string;
+            /** @description The `X-Audit-Actor` header */
+            actor: string | null;
+            method: string;
+            /** @description Request path without the query string. */
+            path: string;
+            ip: string | null;
+            requestId: string | null;
             /** Format: date-time */
             createdAt: string;
         };
