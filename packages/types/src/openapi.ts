@@ -3667,6 +3667,249 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/attestations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List attestations, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description The learner's id in your system. */
+                    learnerId?: string;
+                    courseId?: string;
+                    status?: "valid" | "revoked";
+                    limit?: number;
+                    /** @description The previous page's `nextCursor`. */
+                    before?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Attestations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Attestation"][];
+                            pagination: components["schemas"]["Pagination"];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attestations/{attestationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attestationId: string;
+            };
+            cookie?: never;
+        };
+        /** Get one attestation */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attestationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Attestation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Attestation"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attestations/{attestationId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attestationId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke an attestation
+         * @description Revoking an already-revoked attestation keeps the original revocation.
+         *     Recorded in the audit log as `attestation.revoke`. Emits `attestation.revoked`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attestationId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The revoked attestation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Attestation"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attempts/{attemptId}/attestation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: components["parameters"]["AttemptId"];
+            };
+            cookie?: never;
+        };
+        /** The attempt's attestation */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptId: components["parameters"]["AttemptId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Attestation */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Attestation"];
+                    };
+                };
+                /** @description The attempt has not been attested — `attestation_not_found` */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Sign the attempt's attestation
+         * @description The learner signs with the attempt's player token; your backend can
+         *     sign on their behalf with the API key. Leading and trailing whitespace
+         *     is trimmed. Idempotent: an attempt that is already attested returns
+         *     the original with `200`, whatever this request's body says.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    attemptId: components["parameters"]["AttemptId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["AttestInput"];
+                };
+            };
+            responses: {
+                /** @description The attempt was already attested */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Attestation"];
+                    };
+                };
+                /** @description Recorded */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Attestation"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description The attempt is not completed, or failed — `attempt_not_eligible` */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/attempts/{attemptId}/replay/events": {
         parameters: {
             query?: never;
@@ -4997,6 +5240,32 @@ export interface components {
             /** Format: date-time */
             revokedAt: string | null;
         };
+        AttestInput: {
+            /** @description The exact text shown to the learner. */
+            statement: string;
+            /** @description The name the learner typed to sign. */
+            signature: string;
+        };
+        Attestation: {
+            id: string;
+            /** @enum {string} */
+            status: "valid" | "revoked";
+            attemptId: string;
+            courseId: string;
+            /** @description The release the learner took; null for attempts started before versioning. */
+            courseVersionId: string | null;
+            /** @description The learner's id in your system. */
+            learnerId: string | null;
+            statement: string;
+            signature: string;
+            ip: string | null;
+            userAgent: string | null;
+            /** Format: date-time */
+            attestedAt: string;
+            /** Format: date-time */
+            revokedAt: string | null;
+            revokedReason: string | null;
+        };
         ReplayEvent: {
             /** @description Client-generated id; an event whose id is already stored is skipped. */
             id?: string;
@@ -5138,7 +5407,7 @@ export interface components {
             locations: components["schemas"]["HeatmapLocation"][];
         };
         /** @enum {string} */
-        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
+        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "attestation.recorded" | "attestation.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
         WebhookEndpoint: {
             id: string;
             /** Format: uri */
@@ -5586,7 +5855,7 @@ export interface components {
             createdAt: string;
         };
         /** @enum {string} */
-        AuditAction: "course.create" | "course.delete" | "course.version.publish" | "course.version.update" | "course.rollback" | "cmi5.course.create" | "cmi5.course.delete" | "cmi5.registration.waive" | "certificate.issue" | "certificate.revoke" | "webhook.create" | "webhook.update" | "webhook.delete" | "webhook.secret.rotate" | "webhook.test" | "webhook.delivery.retry" | "ai.provider.update" | "ai.provider.delete";
+        AuditAction: "course.create" | "course.delete" | "course.version.publish" | "course.version.update" | "course.rollback" | "cmi5.course.create" | "cmi5.course.delete" | "cmi5.registration.waive" | "certificate.issue" | "certificate.revoke" | "attestation.revoke" | "webhook.create" | "webhook.update" | "webhook.delete" | "webhook.secret.rotate" | "webhook.test" | "webhook.delivery.retry" | "ai.provider.update" | "ai.provider.delete";
         AuditEntry: {
             id: string;
             action: components["schemas"]["AuditAction"];

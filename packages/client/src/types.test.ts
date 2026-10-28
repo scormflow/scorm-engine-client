@@ -9,11 +9,13 @@ describe('@scormflow/client/types', () => {
     expectTypeOf<components['schemas']>().toHaveProperty('CourseVersion');
     expectTypeOf<components['schemas']['CourseVersionDiff']>().not.toBeAny();
     expectTypeOf<components['schemas']['AuditEntry']>().not.toBeAny();
+    expectTypeOf<components['schemas']['Attestation']>().not.toBeAny();
   });
 
   it('exposes recently added engine paths', () => {
     expectTypeOf<paths>().toHaveProperty('/courses/{courseId}/launch-url');
     expectTypeOf<paths>().toHaveProperty('/courses/{courseId}/versions');
     expectTypeOf<paths>().toHaveProperty('/audit-log');
+    expectTypeOf<paths>().toHaveProperty('/attempts/{attemptId}/attestation');
   });
 });
