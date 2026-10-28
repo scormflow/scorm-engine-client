@@ -254,6 +254,26 @@ const { certificate, created } = await client.certificates.issue(attemptId); // 
 const result = await client.certificates.verify('7KQ2-M9XD-4TPA');  // null if unknown; result.valid is false once revoked
 ```
 
+## Attestations
+
+Once an attempt is completed and not failed, the learner can sign a statement
+you show them by typing their name. The engine keeps the exact text, the
+signature, the course release, IP and user agent; each attempt is attested
+once. `client.attestations` (or a standalone `AttestationsClient`):
+
+```ts
+// Learner-facing — these also work with the attempt's player token
+const signed = await client.attestations.forAttempt(attemptId);   // null until signed
+const { attestation, created } = await client.attestations.attest(attemptId, {
+  statement: 'I have read and understood the Code of Conduct.',
+  signature: 'Ada Lovelace',
+}); // 409 attempt_not_eligible before completion; created is false if already signed
+
+// Admin — API key
+const page = await client.attestations.list({ courseId, status: 'valid' });
+await client.attestations.revoke(page.data[0]!.id, 'Signed on their behalf'); // audited
+```
+
 ## Audit log
 
 The engine records every administrative request made with an API key —

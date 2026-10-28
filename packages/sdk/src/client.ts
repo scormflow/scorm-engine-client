@@ -12,6 +12,7 @@
  *  - `cmi5`      — cmi5 courses + registrations   (via {@link Cmi5Client})
  *  - `webhooks`  — endpoints + delivery log       (via {@link WebhooksClient})
  *  - `certificates` — completion certificates     (via {@link CertificatesClient})
+ *  - `attestations` — signed learner statements   (via {@link AttestationsClient})
  *  - `events`    — the live event stream (SSE)     (via {@link EventsClient})
  *  - `plugins`   — installed plugins, live activity (via {@link PluginsClient})
  *  - `ai`        — BYO-AI insights, provider keys, usage (via {@link AiClient})
@@ -50,6 +51,7 @@ import { XapiClient } from './xapi.js';
 import { Cmi5Client } from './cmi5.js';
 import { WebhooksClient } from './webhooks.js';
 import { CertificatesClient } from './certificates.js';
+import { AttestationsClient } from './attestations.js';
 import { EventsClient } from './events.js';
 import { PluginsClient } from './plugins.js';
 import { AiClient } from './ai.js';
@@ -126,6 +128,8 @@ export class ScormClient {
   readonly webhooks: WebhooksClient;
   /** Completion certificates: list, read, PDF, revoke, verify. */
   readonly certificates: CertificatesClient;
+  /** Learner attestations: sign, read, list, revoke. */
+  readonly attestations: AttestationsClient;
   /** The live event stream: every engine event as it happens (API key; server-side). */
   readonly events: EventsClient;
   /** Engine plugins: what is installed, the analytics plugin's live activity, any plugin's routes. */
@@ -153,6 +157,7 @@ export class ScormClient {
     this.cmi5 = new Cmi5Client(this.http);
     this.webhooks = new WebhooksClient(this.http);
     this.certificates = new CertificatesClient(this.http);
+    this.attestations = new AttestationsClient(this.http);
     this.events = new EventsClient(this.http);
     this.plugins = new PluginsClient(this.http);
     this.ai = new AiClient(this.http);

@@ -85,7 +85,7 @@ describe('AuditClient', () => {
   it('matches the engine contract', () => {
     const actions: Array<components['schemas']['AuditAction']> = [...AUDIT_ACTIONS];
     const entry: components['schemas']['AuditEntry'] = ENTRY;
-    expect(actions).toHaveLength(18);
+    expect(actions).toHaveLength(19);
     expect(entry.id).toBe('aud_1');
   });
 

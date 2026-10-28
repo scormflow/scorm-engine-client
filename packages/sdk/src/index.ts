@@ -167,6 +167,16 @@ export type {
   CertificateVerification,
   IssueCertificateResult,
 } from './certificates.js';
+export { AttestationsClient } from './attestations.js';
+export type {
+  Attestation,
+  AttestationEventData,
+  AttestationList,
+  AttestationQuery,
+  AttestationStatus,
+  AttestInput,
+  AttestResult,
+} from './attestations.js';
 
 export { EventsClient, parseSse } from './events.js';
 export type {

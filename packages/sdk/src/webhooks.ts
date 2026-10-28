@@ -29,6 +29,8 @@ export type WebhookEventType =
   | 'course.version.rolled_back'
   | 'certificate.issued'
   | 'certificate.revoked'
+  | 'attestation.recorded'
+  | 'attestation.revoked'
   | 'cmi5.session.terminated'
   | 'cmi5.session.abandoned'
   | 'cmi5.au.waived'
