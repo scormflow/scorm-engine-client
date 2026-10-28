@@ -330,6 +330,22 @@ the certificate (`data` is `null` until issued; `refetch` after completion),
 `useCertificates(client.certificates, query)` pages the tenant's list, and
 `<ScormCertificateView certificate={…} />` is the presentational card on its own.
 
+## Attestations
+
+`useAttestation(client.attestations, attemptId)` returns the attempt's signed
+attestation (`data` is `null` until the learner signs; works with the player
+token), and `useAttestations(client.attestations, query)` pages the tenant's
+list for review. Sign with `client.attestations.attest`, then `refetch`:
+
+```tsx
+const { data, refetch } = useAttestation(client.attestations, attemptId);
+
+async function sign(name: string) {
+  await client.attestations.attest(attemptId, { statement: POLICY_TEXT, signature: name });
+  refetch();
+}
+```
+
 ## Audit log
 
 `useAuditLog(client.audit, query)` loads one page of the engine's compliance
