@@ -257,6 +257,9 @@ const result = await client.certificates.verify('7KQ2-M9XD-4TPA');  // null if u
 When the engine sets `CERTIFICATE_VALIDITY_DAYS`, each certificate carries an
 `expiresAt` and reports `status: 'expired'` after it (`'revoked'` takes
 precedence). `<ScormCertificate/>` shows the date and an Expired badge.
+A course can override the engine default for certificates issued from then on:
+`client.courses.update(courseId, { certificateValidityDays: 730 })` (`0` never
+expires, `null` restores the default).
 
 ## Live events
 

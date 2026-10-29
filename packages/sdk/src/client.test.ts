@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ScormClient, createScormClient } from './client.js';
 import { MemoryTransport } from './transports/memory.js';
+import { ScormHttpError } from './errors.js';
 import type { FetchLike } from './http/http-client.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -40,6 +41,27 @@ describe('ScormClient', () => {
     expect(url.pathname).toBe('/v1/courses/c%201/launch-url');
     expect(Object.fromEntries(url.searchParams)).toEqual({ attemptId: 'a1', scoId: 'ITEM-2' });
     expect(launch).toEqual(body);
+  });
+
+  it('routes courses.update to PATCH /courses/:id', async () => {
+    const fetchMock = vi
+      .fn<FetchLike>()
+      .mockResolvedValueOnce(jsonResponse({ id: 'c1', title: 'Intro', certificateValidityDays: 730 }))
+      .mockResolvedValueOnce(
+        jsonResponse({ code: 'invalid_request', message: 'certificateValidityDays must be an integer from 0 to 36500, or null' }, 400),
+      );
+    const client = new ScormClient({ baseUrl: 'https://x/v1', apiKey: 'k', fetch: fetchMock, retries: 0 });
+
+    const course = await client.courses.update('c 1', { certificateValidityDays: 730 });
+    expect(fetchMock.mock.calls[0]![0]).toBe('https://x/v1/courses/c%201');
+    expect(fetchMock.mock.calls[0]![1].method).toBe('PATCH');
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1].body))).toEqual({ certificateValidityDays: 730 });
+    expect(course.certificateValidityDays).toBe(730);
+
+    const err = await client.courses.update('c1', { certificateValidityDays: -1 }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ScormHttpError);
+    expect((err as ScormHttpError).status).toBe(400);
+    expect((err as ScormHttpError).code).toBe('invalid_request');
   });
 
   it('routes courses.list / courses.get through the REST surface', async () => {

@@ -36,9 +36,20 @@ export interface Course {
   masteryScore: number | null;
   /** The live release; null for a course uploaded before versioning. */
   currentVersion?: { number: number; label: string } | null;
+  /** Days this course's new certificates stay valid (0 = never expire); null uses the engine default. */
+  certificateValidityDays?: number | null;
   createdAt: string;
   updatedAt: string;
   [key: string]: unknown;
+}
+
+/** Body of `PATCH /courses/:id`. */
+export interface UpdateCourseInput {
+  /**
+   * 0–36500 days, 0 = never expire, null = back to `CERTIFICATE_VALIDITY_DAYS`.
+   * Applies to certificates issued after the change.
+   */
+  certificateValidityDays: number | null;
 }
 
 export interface LaunchUrlQuery {
@@ -262,6 +273,10 @@ export class ResourceClient {
       query: { attemptId: query.attemptId, scoId: query.scoId, ttlSeconds: query.ttlSeconds },
       ...(options?.signal ? { signal: options.signal } : {}),
     });
+  }
+
+  updateCourse(courseId: string, input: UpdateCourseInput): Promise<Course> {
+    return this.http.patch<Course>(`courses/${encodeURIComponent(courseId)}`, input);
   }
 
   deleteCourse(courseId: string): Promise<void> {

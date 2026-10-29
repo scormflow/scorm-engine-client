@@ -49,6 +49,7 @@ export type {
   TrendsQuery,
   ScoreBin,
   ScoreDistribution,
+  UpdateCourseInput,
   UploadCourseOptions,
   EngineHealth,
   ReadinessReport,

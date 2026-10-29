@@ -4,7 +4,7 @@
  * One construction site for base URL, auth, retry and timeout configuration;
  * five namespaces over it:
  *
- *  - `courses`   — list / get / upload / delete  (REST, via {@link ResourceClient})
+ *  - `courses`   — list / get / upload / update / delete (REST, via {@link ResourceClient})
  *  - `attempts`  — start or resume an attempt    (REST, via {@link RestTransport})
  *  - `runtime`   — the SCORM data loop            (a {@link ScormTransport})
  *  - `analytics` — overview / course / learner read models
@@ -37,6 +37,7 @@ import {
   type PackageValidationReport,
   type ScoreDistribution,
   type TrendsQuery,
+  type UpdateCourseInput,
   type UploadCourseOptions,
 } from './resources.js';
 import {
@@ -78,6 +79,8 @@ export interface CoursesApi {
   upload(file: Blob, options?: UploadCourseOptions): Promise<Course>;
   /** Validate a package without registering it; resolves with the report, valid or not. */
   validate(file: Blob, options?: RequestOptions): Promise<PackageValidationReport>;
+  /** Course settings, e.g. a per-course certificate validity. */
+  update(courseId: string, input: UpdateCourseInput): Promise<Course>;
   delete(courseId: string): Promise<void>;
   /**
    * Signed iframe URL to an attempt's SCO, plus the attempt token it carries.
@@ -163,6 +166,7 @@ export class ScormClient {
       get: (courseId, options) => resources.getCourse(courseId, options),
       upload: (file, options) => resources.uploadCourse(file, options),
       validate: (file, options) => resources.validateCourse(file, options),
+      update: (courseId, input) => resources.updateCourse(courseId, input),
       delete: (courseId) => resources.deleteCourse(courseId),
       launchUrl: (courseId, query, options) => resources.getLaunchUrl(courseId, query, options),
       versions: new CourseVersionsClient(this.http),
