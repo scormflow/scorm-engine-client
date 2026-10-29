@@ -524,7 +524,13 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update a course's settings
+         * @description `certificateValidityDays` overrides `CERTIFICATE_VALIDITY_DAYS` for
+         *     certificates issued from now on (`0` = never expire, `null` = use the
+         *     engine default). Certificates already issued keep their expiry.
+         */
+        patch: operations["updateCourse"];
         trace?: never;
     };
     "/courses/{courseId}/launch-url": {
@@ -4249,6 +4255,8 @@ export interface components {
                 number: number;
                 label: string;
             };
+            /** @description Days this course's new certificates stay valid (0 = never expire); null uses `CERTIFICATE_VALIDITY_DAYS`. */
+            certificateValidityDays?: number | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -5691,6 +5699,36 @@ export interface operations {
                     "application/json": components["schemas"]["ReadinessReport"];
                 };
             };
+        };
+    };
+    updateCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: components["parameters"]["CourseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    certificateValidityDays: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Updated course */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Course"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
         };
     };
     listCourseVersions: {
