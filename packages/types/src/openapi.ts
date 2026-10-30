@@ -857,7 +857,9 @@ export interface paths {
          *     committed CMI snapshot so the player can rehydrate the SCO.
          *
          *     Pass `restart: true` to force a brand-new attempt even when a resumable
-         *     one exists.
+         *     one exists. The learner's open attempts on that SCO are closed as
+         *     `EXPIRED`; each one the content had committed to is reported as
+         *     `attempt.abandoned`.
          */
         post: {
             parameters: {
@@ -5042,7 +5044,7 @@ export interface components {
             locations: components["schemas"]["HeatmapLocation"][];
         };
         /** @enum {string} */
-        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
+        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "attempt.abandoned" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
         WebhookEndpoint: {
             id: string;
             /** Format: uri */
