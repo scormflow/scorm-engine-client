@@ -24,7 +24,10 @@ export interface StartAttemptRequest {
    */
   scoId?: string;
   mode?: 'normal' | 'browse' | 'review';
-  /** Force a new attempt instead of resuming an open one. */
+  /**
+   * Force a new attempt instead of resuming an open one. The open one is closed
+   * as `EXPIRED` (reported as `attempt.abandoned` if the content committed to it).
+   */
   restart?: boolean;
 }
 

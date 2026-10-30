@@ -140,6 +140,7 @@ export {
   WebhooksClient,
 } from './webhooks.js';
 export type {
+  AttemptAbandonedEventData,
   CreateWebhookRequest,
   ObjectiveMasteredEventData,
   UpdateWebhookRequest,

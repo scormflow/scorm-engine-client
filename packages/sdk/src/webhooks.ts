@@ -20,6 +20,7 @@ export type WebhookEventType =
   | 'attempt.started'
   | 'attempt.suspended'
   | 'attempt.terminated'
+  | 'attempt.abandoned'
   | 'course.completed'
   | 'course.passed'
   | 'course.failed'
@@ -75,6 +76,19 @@ export interface WebhookPayload<T = Record<string, unknown>> {
   type: WebhookEventType;
   createdAt: string;
   data: T;
+}
+
+/**
+ * `data` of an `attempt.abandoned` event: a `restart` start closed an open
+ * attempt the content had committed to.
+ */
+export interface AttemptAbandonedEventData {
+  attemptId: string;
+  courseId: string;
+  scoId: string | null;
+  learnerId: string;
+  /** The attempt the restart started in its place. */
+  replacedBy: string;
 }
 
 /** `data` of an `objective.mastered` event: a SCORM objective first reached `passed`. */

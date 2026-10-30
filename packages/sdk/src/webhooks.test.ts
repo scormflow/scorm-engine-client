@@ -8,6 +8,7 @@ import {
   verifyWebhookSignature,
   WebhooksClient,
   WebhookSignatureError,
+  type AttemptAbandonedEventData,
   type XapiStatementStoredEventData,
 } from './webhooks.js';
 
@@ -73,6 +74,23 @@ describe('constructWebhookEvent', () => {
     );
     expect(event.type).toBe('xapi.statement.stored');
     expect(event.data.statement.id).toBe('s-1');
+  });
+
+  it('types the payload of an attempt.abandoned event', async () => {
+    const body = JSON.stringify({
+      id: 'evt_3',
+      type: 'attempt.abandoned',
+      createdAt: '2026-10-05T12:00:00Z',
+      data: { attemptId: 'a_1', courseId: 'c_1', scoId: null, learnerId: 'u1', replacedBy: 'a_2' },
+    });
+    const event = await constructWebhookEvent<AttemptAbandonedEventData>(
+      body,
+      engineSignature(SECRET, body),
+      SECRET,
+      { now: NOW },
+    );
+    expect(event.type).toBe('attempt.abandoned');
+    expect(event.data).toMatchObject({ attemptId: 'a_1', replacedBy: 'a_2' });
   });
 
   it('throws WebhookSignatureError otherwise', async () => {

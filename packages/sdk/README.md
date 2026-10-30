@@ -231,6 +231,9 @@ if (event.type === 'xapi.statement.stored') await index(event.data.statement);
 ```
 
 `certificate.issued` / `certificate.revoked` carry `CertificateEventData`.
+`attempt.abandoned` (an `attempts.start(..., { restart: true })` closed an open
+attempt the content had committed to) carries `AttemptAbandonedEventData`, with
+the new attempt as `replacedBy`.
 
 ## Certificates
 
