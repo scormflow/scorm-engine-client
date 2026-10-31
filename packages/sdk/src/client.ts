@@ -17,6 +17,7 @@
  *  - `ai`        — BYO-AI insights, provider keys, usage (via {@link AiClient})
  *  - `replay`    — session timelines, heatmaps, capture (via {@link ReplayClient})
  *  - `embed`     — attempt tokens, `/play` + `/runtime.js` URLs (via {@link EmbedClient})
+ *  - `topics`    — topic → chapter → lesson hierarchy (via {@link TopicsClient})
  *
  * The facade owns a single {@link HttpClient} that every namespace shares, so
  * interceptors, headers and retry policy are configured once. `runtime` can be
@@ -55,6 +56,7 @@ import { AiClient } from './ai.js';
 import { ReplayClient } from './replay.js';
 import { EmbedClient } from './embed.js';
 import { CourseVersionsClient } from './course-versions.js';
+import { TopicsClient } from './topics.js';
 
 export interface ScormClientOptions extends HttpClientOptions {
   /**
@@ -134,6 +136,8 @@ export class ScormClient {
   readonly replay: ReplayClient;
   /** SDK-less embedding: attempt tokens and the engine's player page / runtime script URLs. */
   readonly embed: EmbedClient;
+  /** Learning paths: topics, their ordered chapters, and the lessons that launch courses. */
+  readonly topics: TopicsClient;
 
   readonly courses: CoursesApi;
   readonly attempts: AttemptsApi;
@@ -154,6 +158,7 @@ export class ScormClient {
     this.ai = new AiClient(this.http);
     this.replay = new ReplayClient(this.http);
     this.embed = new EmbedClient(this.http);
+    this.topics = new TopicsClient(this.http);
 
     const resources = this.resources;
     const rest = this.rest;

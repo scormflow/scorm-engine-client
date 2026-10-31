@@ -220,6 +220,20 @@ export type {
   VersionFile,
   VersionSco,
 } from './course-versions.js';
+export { TopicsClient } from './topics.js';
+export type {
+  AccessTier,
+  Chapter,
+  CreateChapterRequest,
+  CreateLessonRequest,
+  CreateTopicRequest,
+  Lesson,
+  Topic,
+  TopicTree,
+  UpdateChapterRequest,
+  UpdateLessonRequest,
+  UpdateTopicRequest,
+} from './topics.js';
 export { ReplayClient, ReplayRecorder, REPLAY_EVENT_TYPES, isReplayCaptureDisabled } from './replay.js';
 export type {
   AttemptReplay,
