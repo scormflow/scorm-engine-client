@@ -227,6 +227,9 @@ const { data: releases, publish, rollback } = useCourseVersions(client.courses.v
 const { data: diff } = useCourseVersionDiff(client.courses.versions, courseId, { from: 1, to: 2 });
 {diff && <CourseVersionDiffView diff={diff} />}
 
+// Learning paths (admin tooling): a topic's chapter → lesson tree with authoring actions
+const { data: tree, addChapter, addLesson, updateLesson } = useTopic(client.topics, topicId);
+
 // Certificate viewer — reads the client from <ScormProvider> (or pass `client`)
 <ScormCertificate attemptId={attemptId} token={playerToken} />
 
@@ -282,6 +285,12 @@ const stats    = await client.analytics.course(course.id);
 const v2       = await client.courses.versions.publish(course.id, zip, { releaseNotes: 'New quiz' });  // 1.0 → 1.1
 const changes  = await client.courses.versions.diff(course.id);        // live vs previous: metadata, SCOs, files
 await client.courses.versions.rollback(course.id, 1);                  // make 1.0 live again
+
+// Topic → chapter → lesson — each lesson launches an uploaded course
+const topic    = await client.topics.create({ title: 'Workplace Safety' });               // slug: workplace-safety
+const chapter  = await client.topics.createChapter(topic.id, { title: 'Fire' });
+const lesson   = await client.topics.createLesson(chapter.id, { courseId: course.id });   // first lesson → accessTier 'free'
+await client.topics.updateLesson(lesson.id, { position: 2 });                             // siblings are renumbered
 
 // cmi5 — the engine is the LMS; the AU talks to its LRS directly
 const reg      = await client.cmi5.register({ courseId: cmi5Course.id, learnerId });
@@ -423,6 +432,7 @@ Checkboxes reflect the actual state of `main`.
 - [ ] i18n — built-in locale support for player UI
 - [x] Course versioning — `client.courses.versions` (publish, list, notes, diff, rollback), `<CourseVersionHistory/>`, `<CourseVersionDiffView/>`, `useCourseVersions` / `useCourseVersionDiff`
 - [ ] Universal content gateway client (SCORM / xAPI / cmi5 / H5P / HTML / video / PDF)
+- [x] Course hierarchy — `client.topics` (topics, chapters, lessons; reorder, retier, move), `useTopics` / `useTopic`
 
 ---
 

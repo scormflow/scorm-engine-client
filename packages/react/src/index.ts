@@ -85,6 +85,8 @@ export {
 export type { PackageValidationViewProps, PackageValidatorProps } from './package-validation.js';
 export { useCourseVersionDiff, useCourseVersions } from './use-course-versions.js';
 export type { CourseVersionAction, UseCourseVersionsResult } from './use-course-versions.js';
+export { useTopic, useTopics } from './use-topics.js';
+export type { TopicAction, UseTopicResult } from './use-topics.js';
 export {
   CourseVersionDiffView,
   CourseVersionHistory,
