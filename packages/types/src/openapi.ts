@@ -520,6 +520,15 @@ export interface paths {
                     content?: never;
                 };
                 404: components["responses"]["NotFound"];
+                /** @description A lesson still uses the course (`course_in_use`); remove it from its topics first. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         options?: never;
@@ -836,6 +845,450 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List topics, newest first */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Topics (without their chapters) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Topic"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /** Create a topic */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TopicInput"];
+                };
+            };
+            responses: {
+                /** @description The new, empty topic */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TopicTree"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description Another topic already uses the slug (`topic_slug_taken`). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/topics/{topicId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topicId: components["parameters"]["TopicId"];
+            };
+            cookie?: never;
+        };
+        /** Get a topic with its chapters and lessons */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    topicId: components["parameters"]["TopicId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Topic tree, chapters and lessons in order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TopicTree"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Delete a topic with its chapters and lessons
+         * @description The courses the lessons pointed at are kept.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    topicId: components["parameters"]["TopicId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Update a topic
+         * @description Only the fields sent change. `description` and `coverImageUrl` accept `null` to clear.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    topicId: components["parameters"]["TopicId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TopicPatch"];
+                };
+            };
+            responses: {
+                /** @description The updated topic tree */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TopicTree"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description Another topic already uses the slug (`topic_slug_taken`). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/topics/{topicId}/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topicId: components["parameters"]["TopicId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a chapter to a topic */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    topicId: components["parameters"]["TopicId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string;
+                        description?: string | null;
+                        /** @description Where to insert it; appended when omitted or past the end. */
+                        position?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The new chapter */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Chapter"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chapters/{chapterId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chapterId: components["parameters"]["ChapterId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a chapter and its lessons */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    chapterId: components["parameters"]["ChapterId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Rename or reorder a chapter */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    chapterId: components["parameters"]["ChapterId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                        description?: string | null;
+                        /** @description Move the chapter here; the other chapters are renumbered. */
+                        position?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The updated chapter */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Chapter"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        trace?: never;
+    };
+    "/chapters/{chapterId}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chapterId: components["parameters"]["ChapterId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a lesson to a chapter */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    chapterId: components["parameters"]["ChapterId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The uploaded course the lesson launches. */
+                        courseId: string;
+                        /** @description Defaults to the course title. */
+                        title?: string;
+                        /** @description Defaults to `free` for the first lesson of the first chapter, `paid` otherwise. */
+                        accessTier?: components["schemas"]["AccessTier"];
+                        estimatedMinutes?: number | null;
+                        /** @description Where to insert it; appended when omitted or past the end. */
+                        position?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The new lesson */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Lesson"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description Chapter or course not found (`chapter_not_found`, `course_not_found`). */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lessons/{lessonId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lessonId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a lesson
+         * @description The course it pointed at is kept.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    lessonId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /** Reorder, retier or move a lesson */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    lessonId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title?: string;
+                        courseId?: string;
+                        accessTier?: components["schemas"]["AccessTier"];
+                        estimatedMinutes?: number | null;
+                        /** @description Move the lesson to this chapter (appended unless `position` is sent). */
+                        chapterId?: string;
+                        /** @description Move the lesson here within its (new) chapter; siblings are renumbered. */
+                        position?: number;
+                    };
+                };
+            };
+            responses: {
+                /** @description The updated lesson */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Lesson"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
         trace?: never;
     };
     "/courses/{courseId}/attempts": {
@@ -4856,6 +5309,66 @@ export interface components {
             /** @description Relative URL of the next page, or an empty string when the result set is exhausted. */
             more: string;
         };
+        /** @enum {string} */
+        AccessTier: "free" | "paid";
+        TopicInput: {
+            title: string;
+            /** @description Unique per tenant. Derived from the title when omitted. */
+            slug?: string;
+            description?: string | null;
+            /** Format: uri */
+            coverImageUrl?: string | null;
+        };
+        TopicPatch: {
+            title?: string;
+            slug?: string;
+            description?: string | null;
+            /** Format: uri */
+            coverImageUrl?: string | null;
+        };
+        Topic: {
+            id: string;
+            /** @example workplace-safety */
+            slug: string;
+            title: string;
+            description: string | null;
+            /** Format: uri */
+            coverImageUrl: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        TopicTree: components["schemas"]["Topic"] & {
+            chapters: components["schemas"]["Chapter"][];
+        };
+        Chapter: {
+            id: string;
+            topicId: string;
+            title: string;
+            description: string | null;
+            /** @description 0-based order within the topic. */
+            position: number;
+            lessons: components["schemas"]["Lesson"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        Lesson: {
+            id: string;
+            chapterId: string;
+            courseId: string;
+            title: string;
+            /** @description 0-based order within the chapter. */
+            position: number;
+            accessTier: components["schemas"]["AccessTier"];
+            estimatedMinutes: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         Certificate: {
             id: string;
             /**
@@ -5596,6 +6109,8 @@ export interface components {
         /** @description With `replay`, also record where the learner clicks (x / y relative to the content viewport). */
         ReplayPointer: "1" | "true" | "0" | "false";
         CourseId: string;
+        TopicId: string;
+        ChapterId: string;
         AttemptId: string;
         Limit: number;
         /** @description `1` to download (`Content-Disposition: attachment`) instead of viewing inline. */
