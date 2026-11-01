@@ -45,11 +45,23 @@ export interface Lesson {
   title: string;
   /** 0-based order within the chapter. */
   position: number;
-  /** A label only for now: the engine does not gate launches on it yet. */
+  /** `paid` lessons need an entitlement for the topic (see `EntitlementsClient`). */
   accessTier: AccessTier;
   estimatedMinutes: number | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface OutlineLesson extends Lesson {
+  /** Paid, and the learner holds no active entitlement for the topic. */
+  locked: boolean;
+}
+
+/** The learner-facing tree from {@link TopicsClient.outline}: every lesson, with `locked`. */
+export interface TopicOutline extends Topic {
+  /** The learner holds an active entitlement for the topic. */
+  entitled: boolean;
+  chapters: Array<Omit<Chapter, 'lessons'> & { lessons: OutlineLesson[] }>;
 }
 
 export interface CreateTopicRequest {
@@ -107,6 +119,14 @@ export class TopicsClient {
   /** One topic with its full chapter → lesson tree. */
   get(topicId: string, options?: Signal): Promise<TopicTree> {
     return this.http.get<TopicTree>(`topics/${enc(topicId)}`, sig(options));
+  }
+
+  /**
+   * The tree as `learnerId` sees it: locked lessons are still listed so a UI
+   * can show a paywall. Without a learner every paid lesson is locked.
+   */
+  outline(topicId: string, query: { learnerId?: string } = {}, options?: Signal): Promise<TopicOutline> {
+    return this.http.get<TopicOutline>(`topics/${enc(topicId)}/outline`, { query: { ...query }, ...sig(options) });
   }
 
   /** Not retried, like the other create calls below: a blind retry could create it twice. */

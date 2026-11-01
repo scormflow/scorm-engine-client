@@ -26,6 +26,11 @@ export interface StartAttemptRequest {
   mode?: 'normal' | 'browse' | 'review';
   /** Force a new attempt instead of resuming an open one. */
   restart?: boolean;
+  /**
+   * Launch the course as this lesson of a topic. A paid lesson without an
+   * entitlement is refused with a 403 `locked` (see `isLessonLocked`).
+   */
+  lessonId?: string;
 }
 
 /** Response from starting or resuming an attempt. */

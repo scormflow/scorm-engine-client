@@ -228,12 +228,23 @@ export type {
   CreateLessonRequest,
   CreateTopicRequest,
   Lesson,
+  OutlineLesson,
   Topic,
+  TopicOutline,
   TopicTree,
   UpdateChapterRequest,
   UpdateLessonRequest,
   UpdateTopicRequest,
 } from './topics.js';
+export { EntitlementsClient, isLessonLocked } from './entitlements.js';
+export type {
+  Entitlement,
+  EntitlementEventData,
+  EntitlementQuery,
+  EntitlementStatus,
+  GrantEntitlementRequest,
+  LessonAccess,
+} from './entitlements.js';
 export { ReplayClient, ReplayRecorder, REPLAY_EVENT_TYPES, isReplayCaptureDisabled } from './replay.js';
 export type {
   AttemptReplay,

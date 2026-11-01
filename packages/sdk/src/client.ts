@@ -18,6 +18,7 @@
  *  - `replay`    — session timelines, heatmaps, capture (via {@link ReplayClient})
  *  - `embed`     — attempt tokens, `/play` + `/runtime.js` URLs (via {@link EmbedClient})
  *  - `topics`    — topic → chapter → lesson hierarchy (via {@link TopicsClient})
+ *  - `entitlements` — paid-lesson access per learner and topic (via {@link EntitlementsClient})
  *
  * The facade owns a single {@link HttpClient} that every namespace shares, so
  * interceptors, headers and retry policy are configured once. `runtime` can be
@@ -57,6 +58,7 @@ import { ReplayClient } from './replay.js';
 import { EmbedClient } from './embed.js';
 import { CourseVersionsClient } from './course-versions.js';
 import { TopicsClient } from './topics.js';
+import { EntitlementsClient } from './entitlements.js';
 
 export interface ScormClientOptions extends HttpClientOptions {
   /**
@@ -138,6 +140,8 @@ export class ScormClient {
   readonly embed: EmbedClient;
   /** Learning paths: topics, their ordered chapters, and the lessons that launch courses. */
   readonly topics: TopicsClient;
+  /** Grant, list, check and revoke learners' access to paid lessons. */
+  readonly entitlements: EntitlementsClient;
 
   readonly courses: CoursesApi;
   readonly attempts: AttemptsApi;
@@ -159,6 +163,7 @@ export class ScormClient {
     this.replay = new ReplayClient(this.http);
     this.embed = new EmbedClient(this.http);
     this.topics = new TopicsClient(this.http);
+    this.entitlements = new EntitlementsClient(this.http);
 
     const resources = this.resources;
     const rest = this.rest;
