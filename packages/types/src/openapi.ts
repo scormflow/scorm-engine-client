@@ -1291,6 +1291,227 @@ export interface paths {
         };
         trace?: never;
     };
+    "/topics/{topicId}/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topicId: components["parameters"]["TopicId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Learner-facing topic tree with locked lessons
+         * @description Every lesson is listed so the UI can show a paywall; `locked` is true for
+         *     `paid` lessons unless `learnerId` holds an active entitlement for the topic.
+         *     Without `learnerId` every paid lesson is locked.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    learnerId?: string;
+                };
+                header?: never;
+                path: {
+                    topicId: components["parameters"]["TopicId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Topic tree with per-lesson `locked` */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TopicOutline"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entitlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a learner's entitlements, newest first */
+        get: {
+            parameters: {
+                query: {
+                    learnerId: string;
+                    topicId?: string;
+                    status?: components["schemas"]["EntitlementStatus"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The learner's grants */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Entitlement"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /**
+         * Grant a learner access to a topic's paid lessons
+         * @description Each call records a new grant. Emits `entitlement.granted`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        learnerId: string;
+                        topicId: string;
+                        /** @description Where the grant came from, e.g. `stripe`, `admin`, `coupon:SPRING`. */
+                        source: string;
+                        /**
+                         * Format: date-time
+                         * @description Must be in the future; omit or `null` for no expiry.
+                         */
+                        expiresAt?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The new grant */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Entitlement"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entitlements/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check whether a learner may launch a lesson */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        learnerId: string;
+                        lessonId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The access decision */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LessonAccess"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entitlements/{entitlementId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entitlementId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke an entitlement
+         * @description The grant is kept with status `revoked`. Revoking twice is a no-op.
+         *     Emits `entitlement.revoked`. Attempts already started keep running.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    entitlementId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The revoked grant */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Entitlement"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/courses/{courseId}/attempts": {
         parameters: {
             query?: never;
@@ -1348,6 +1569,12 @@ export interface paths {
                          * @default false
                          */
                         restart?: boolean;
+                        /**
+                         * @description Launch the course as this lesson of a topic. A `paid` lesson needs
+                         *     an active entitlement for its topic, else `403 locked`. The lesson
+                         *     must point at this course. Omit it to launch the course on its own.
+                         */
+                        lessonId?: string;
                     };
                 };
             };
@@ -1371,6 +1598,15 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
+                /** @description The lesson is `paid` and the learner has no active entitlement for its topic (`locked`). */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LockedError"];
+                    };
+                };
                 404: components["responses"]["NotFound"];
             };
         };
@@ -5369,6 +5605,60 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /**
+         * @description An active grant past `expiresAt` is `expired`.
+         * @enum {string}
+         */
+        EntitlementStatus: "active" | "expired" | "revoked";
+        Entitlement: {
+            id: string;
+            learnerId: string;
+            topicId: string;
+            status: components["schemas"]["EntitlementStatus"];
+            source: string;
+            /** Format: date-time */
+            grantedAt: string;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** Format: date-time */
+            revokedAt: string | null;
+        };
+        LessonAccess: {
+            allowed: boolean;
+            /** @enum {string} */
+            reason: "free" | "entitled" | "no_entitlement";
+            lessonId: string;
+            topicId: string;
+            courseId: string;
+            accessTier: components["schemas"]["AccessTier"];
+            /** @description The grant that unlocked a paid lesson. */
+            entitlementId: string | null;
+        };
+        OutlineLesson: components["schemas"]["Lesson"] & {
+            locked: boolean;
+        };
+        TopicOutline: components["schemas"]["Topic"] & {
+            /** @description The learner holds an active entitlement for the topic. */
+            entitled: boolean;
+            chapters: {
+                id: string;
+                topicId: string;
+                title: string;
+                description: string | null;
+                position: number;
+                lessons: components["schemas"]["OutlineLesson"][];
+                /** Format: date-time */
+                createdAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+            }[];
+        };
+        LockedError: components["schemas"]["Error"] & {
+            details: {
+                lessonId: string;
+                topicId: string;
+            };
+        };
         Certificate: {
             id: string;
             /**
@@ -5555,7 +5845,7 @@ export interface components {
             locations: components["schemas"]["HeatmapLocation"][];
         };
         /** @enum {string} */
-        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
+        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "entitlement.granted" | "entitlement.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
         WebhookEndpoint: {
             id: string;
             /** Format: uri */
