@@ -230,6 +230,10 @@ const { data: diff } = useCourseVersionDiff(client.courses.versions, courseId, {
 // Learning paths (admin tooling): a topic's chapter → lesson tree with authoring actions
 const { data: tree, addChapter, addLesson, updateLesson } = useTopic(client.topics, topicId);
 
+// Paywall UI: every lesson with `locked` for this learner; their grants with grant / revoke
+const { data: outline } = useTopicOutline(client.topics, topicId, learnerId);
+const { data: grants, grant, revoke } = useEntitlements(client.entitlements, learnerId);
+
 // Certificate viewer — reads the client from <ScormProvider> (or pass `client`)
 <ScormCertificate attemptId={attemptId} token={playerToken} />
 
@@ -291,6 +295,15 @@ const topic    = await client.topics.create({ title: 'Workplace Safety' });     
 const chapter  = await client.topics.createChapter(topic.id, { title: 'Fire' });
 const lesson   = await client.topics.createLesson(chapter.id, { courseId: course.id });   // first lesson → accessTier 'free'
 await client.topics.updateLesson(lesson.id, { position: 2 });                             // siblings are renumbered
+
+// Paid lessons — your checkout grants access; the engine enforces it on launch
+await client.entitlements.grant({ learnerId: 'u-42', topicId: topic.id, source: 'stripe' });
+const outline = await client.topics.outline(topic.id, { learnerId: 'u-42' });             // lessons carry `locked`
+try {
+  await client.attempts.start(course.id, { learnerId: 'u-43', lessonId: lesson.id });
+} catch (err) {
+  if (isLessonLocked(err)) showPaywall();                                                   // 403 locked
+}
 
 // cmi5 — the engine is the LMS; the AU talks to its LRS directly
 const reg      = await client.cmi5.register({ courseId: cmi5Course.id, learnerId });
@@ -433,6 +446,7 @@ Checkboxes reflect the actual state of `main`.
 - [x] Course versioning — `client.courses.versions` (publish, list, notes, diff, rollback), `<CourseVersionHistory/>`, `<CourseVersionDiffView/>`, `useCourseVersions` / `useCourseVersionDiff`
 - [ ] Universal content gateway client (SCORM / xAPI / cmi5 / H5P / HTML / video / PDF)
 - [x] Course hierarchy — `client.topics` (topics, chapters, lessons; reorder, retier, move), `useTopics` / `useTopic`
+- [x] Paid-lesson gating — `client.entitlements` (grant, list, check, revoke), `client.topics.outline`, `lessonId` on attempt start + `isLessonLocked`, `useTopicOutline` / `useEntitlements`
 
 ---
 

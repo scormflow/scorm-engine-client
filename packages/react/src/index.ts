@@ -87,6 +87,8 @@ export { useCourseVersionDiff, useCourseVersions } from './use-course-versions.j
 export type { CourseVersionAction, UseCourseVersionsResult } from './use-course-versions.js';
 export { useTopic, useTopics } from './use-topics.js';
 export type { TopicAction, UseTopicResult } from './use-topics.js';
+export { useEntitlements, useTopicOutline } from './use-entitlements.js';
+export type { UseEntitlementsResult } from './use-entitlements.js';
 export {
   CourseVersionDiffView,
   CourseVersionHistory,
