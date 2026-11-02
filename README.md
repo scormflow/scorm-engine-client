@@ -234,6 +234,10 @@ const { data: tree, addChapter, addLesson, updateLesson } = useTopic(client.topi
 const { data: outline } = useTopicOutline(client.topics, topicId, learnerId);
 const { data: grants, grant, revoke } = useEntitlements(client.entitlements, learnerId);
 
+// Quizzes and final exams: questions without answers; the learner's graded attempts with submit
+const { data: exam } = useExam(client.exams, examId);
+const { data: attempts, submit, submitting } = useExamAttempts(client.exams, examId, learnerId);
+
 // Certificate viewer — reads the client from <ScormProvider> (or pass `client`)
 <ScormCertificate attemptId={attemptId} token={playerToken} />
 
@@ -304,6 +308,14 @@ try {
 } catch (err) {
   if (isLessonLocked(err)) showPaywall();                                                   // 403 locked
 }
+
+// Exams — graded by the engine; `paid` by default, so they need an entitlement too
+const exam = await client.exams.create({
+  scope: 'topic', parentId: topic.id, title: 'Final exam', passingScore: 80, maxAttempts: 3,
+  questions: [{ id: 'q1', type: 'true_false', prompt: 'Passwords may be shared.', answer: false }],
+});
+const graded = await client.exams.submit(exam.id, { learnerId: 'u-42', answers: { q1: false } });  // { score: 100, passed: true }
+// isExamLocked(err) → 403 locked; isExamAttemptLimitReached(err) → 409 max_attempts_reached
 
 // cmi5 — the engine is the LMS; the AU talks to its LRS directly
 const reg      = await client.cmi5.register({ courseId: cmi5Course.id, learnerId });
@@ -447,6 +459,7 @@ Checkboxes reflect the actual state of `main`.
 - [ ] Universal content gateway client (SCORM / xAPI / cmi5 / H5P / HTML / video / PDF)
 - [x] Course hierarchy — `client.topics` (topics, chapters, lessons; reorder, retier, move), `useTopics` / `useTopic`
 - [x] Paid-lesson gating — `client.entitlements` (grant, list, check, revoke), `client.topics.outline`, `lessonId` on attempt start + `isLessonLocked`, `useTopicOutline` / `useEntitlements`
+- [x] Exams — `client.exams` (chapter quizzes and final exams; create, get, update, delete, submit, attempts), `isExamLocked` / `isExamAttemptLimitReached`, `useExam` / `useExamAttempts`
 
 ---
 

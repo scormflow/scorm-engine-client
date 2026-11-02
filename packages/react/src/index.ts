@@ -89,6 +89,8 @@ export { useTopic, useTopics } from './use-topics.js';
 export type { TopicAction, UseTopicResult } from './use-topics.js';
 export { useEntitlements, useTopicOutline } from './use-entitlements.js';
 export type { UseEntitlementsResult } from './use-entitlements.js';
+export { useExam, useExamAttempts } from './use-exams.js';
+export type { UseExamAttemptsResult } from './use-exams.js';
 export {
   CourseVersionDiffView,
   CourseVersionHistory,
