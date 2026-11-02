@@ -59,7 +59,7 @@ const enc = encodeURIComponent;
 
 /** Starting an attempt for a paid lesson was refused: the learner has no entitlement for its topic. */
 export function isLessonLocked(err: unknown): boolean {
-  return err instanceof ScormHttpError && err.status === 403 && err.code === 'locked';
+  return err instanceof ScormHttpError && err.status === 403 && err.code === 'locked' && !!err.details?.lessonId;
 }
 
 export class EntitlementsClient {

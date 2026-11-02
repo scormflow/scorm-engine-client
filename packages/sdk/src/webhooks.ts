@@ -31,6 +31,8 @@ export type WebhookEventType =
   | 'certificate.revoked'
   | 'entitlement.granted'
   | 'entitlement.revoked'
+  | 'exam.passed'
+  | 'exam.failed'
   | 'cmi5.session.terminated'
   | 'cmi5.session.abandoned'
   | 'cmi5.au.waived'

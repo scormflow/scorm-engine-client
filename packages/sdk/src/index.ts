@@ -245,6 +245,20 @@ export type {
   GrantEntitlementRequest,
   LessonAccess,
 } from './entitlements.js';
+export { ExamsClient, isExamAttemptLimitReached, isExamLocked } from './exams.js';
+export type {
+  ChoiceOption,
+  CreateExamRequest,
+  Exam,
+  ExamAnswers,
+  ExamAttempt,
+  ExamEventData,
+  ExamScope,
+  Question,
+  QuestionResult,
+  QuestionType,
+  UpdateExamRequest,
+} from './exams.js';
 export { ReplayClient, ReplayRecorder, REPLAY_EVENT_TYPES, isReplayCaptureDisabled } from './replay.js';
 export type {
   AttemptReplay,
