@@ -1512,6 +1512,283 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List a topic's exams, without answers */
+        get: {
+            parameters: {
+                query: {
+                    topicId: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The topic's chapter quizzes and final exam */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Exam"][];
+                        };
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /** Attach a quiz to a chapter or a final exam to a topic */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ExamInput"];
+                };
+            };
+            responses: {
+                /** @description The exam, with answers */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Exam"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description The chapter already has a quiz or the topic a final exam (`exam_exists`). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exams/{examId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                examId: components["parameters"]["ExamId"];
+            };
+            cookie?: never;
+        };
+        /** Get an exam */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description `true` to include each question's `answer`, for authoring. */
+                    includeAnswers?: boolean;
+                };
+                header?: never;
+                path: {
+                    examId: components["parameters"]["ExamId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The exam */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Exam"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete an exam and its attempts */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    examId: components["parameters"]["ExamId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Update an exam
+         * @description Past attempts keep the score and per-question results they were graded with.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    examId: components["parameters"]["ExamId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ExamPatch"];
+                };
+            };
+            responses: {
+                /** @description The updated exam, with answers */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Exam"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        trace?: never;
+    };
+    "/exams/{examId}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                examId: components["parameters"]["ExamId"];
+            };
+            cookie?: never;
+        };
+        /** List graded attempts, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    learnerId?: string;
+                };
+                header?: never;
+                path: {
+                    examId: components["parameters"]["ExamId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Up to 100 attempts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["ExamAttempt"][];
+                        };
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /**
+         * Submit answers and get them graded
+         * @description Emits `exam.passed` or `exam.failed`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    examId: components["parameters"]["ExamId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        learnerId: string;
+                        /**
+                         * @description Question id → answer: an option id (single-choice), a list of
+                         *     option ids (multiple-choice), a boolean (true/false) or text
+                         *     (short-answer). Missing or `null` answers score 0.
+                         */
+                        answers: {
+                            [key: string]: string | string[] | boolean | null;
+                        };
+                    };
+                };
+            };
+            responses: {
+                /** @description The graded attempt */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamAttempt"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description The exam is `paid` and the learner has no active entitlement for its topic (`locked`). */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExamLockedError"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description The learner has used all `maxAttempts` (`max_attempts_reached`). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/courses/{courseId}/attempts": {
         parameters: {
             query?: never;
@@ -5659,6 +5936,93 @@ export interface components {
                 topicId: string;
             };
         };
+        ChoiceOption: {
+            id: string;
+            text: string;
+        };
+        Question: {
+            /** @description Unique within the exam. */
+            id: string;
+            /** @enum {string} */
+            type: "single_choice" | "multiple_choice" | "true_false" | "short_answer";
+            prompt: string;
+            /** @default 1 */
+            points: number;
+            /** @description Required for single- and multiple-choice questions. */
+            options?: components["schemas"]["ChoiceOption"][];
+            /**
+             * @description The correct answer: an option id (single-choice), the exact set of
+             *     option ids (multiple-choice), a boolean (true/false) or 1–20 accepted
+             *     answers (short-answer). Required on input; returned only to authors.
+             */
+            answer?: string | string[] | boolean;
+        };
+        ExamInput: {
+            /** @enum {string} */
+            scope: "chapter" | "topic";
+            /** @description The chapter or topic id. */
+            parentId: string;
+            title: string;
+            questions: components["schemas"]["Question"][];
+            passingScore: number;
+            /** @description Submissions allowed per learner; omit or `null` for unlimited. */
+            maxAttempts?: number | null;
+            /** @description For the learner's UI; the engine does not time submissions. */
+            timeLimitMinutes?: number | null;
+            /** @default paid */
+            accessTier: components["schemas"]["AccessTier"];
+        };
+        ExamPatch: {
+            title?: string;
+            questions?: components["schemas"]["Question"][];
+            passingScore?: number;
+            maxAttempts?: number | null;
+            timeLimitMinutes?: number | null;
+            accessTier?: components["schemas"]["AccessTier"];
+        };
+        Exam: {
+            id: string;
+            /** @enum {string} */
+            scope: "chapter" | "topic";
+            topicId: string;
+            /** @description Set for a chapter quiz. */
+            chapterId: string | null;
+            title: string;
+            questions: components["schemas"]["Question"][];
+            passingScore: number;
+            maxAttempts: number | null;
+            timeLimitMinutes: number | null;
+            accessTier: components["schemas"]["AccessTier"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        QuestionResult: {
+            questionId: string;
+            correct: boolean;
+            points: number;
+            earned: number;
+        };
+        ExamAttempt: {
+            id: string;
+            examId: string;
+            learnerId: string;
+            /** @description The learner's 1-based submission count for the exam. */
+            number: number;
+            /** @description Percentage of points earned. */
+            score: number;
+            passed: boolean;
+            results: components["schemas"]["QuestionResult"][];
+            /** Format: date-time */
+            submittedAt: string;
+        };
+        ExamLockedError: components["schemas"]["Error"] & {
+            details: {
+                examId: string;
+                topicId: string;
+            };
+        };
         Certificate: {
             id: string;
             /**
@@ -5845,7 +6209,7 @@ export interface components {
             locations: components["schemas"]["HeatmapLocation"][];
         };
         /** @enum {string} */
-        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "entitlement.granted" | "entitlement.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
+        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "entitlement.granted" | "entitlement.revoked" | "exam.passed" | "exam.failed" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
         WebhookEndpoint: {
             id: string;
             /** Format: uri */
@@ -6401,6 +6765,7 @@ export interface components {
         CourseId: string;
         TopicId: string;
         ChapterId: string;
+        ExamId: string;
         AttemptId: string;
         Limit: number;
         /** @description `1` to download (`Content-Disposition: attachment`) instead of viewing inline. */
