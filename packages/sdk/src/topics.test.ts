@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ScormClient } from './client.js';
 import { ScormHttpError } from './errors.js';
 import type { FetchLike } from './http/http-client.js';
-import { TopicsClient, type Lesson, type TopicTree } from './topics.js';
+import { TopicsClient, type Lesson, type TopicProgress, type TopicTree } from './topics.js';
 
 const BASE = 'https://engine.test/api/v1';
 
@@ -97,6 +97,32 @@ describe('TopicsClient', () => {
     expect(body(calls[1]!.init)).toEqual({ description: null });
     expect(body(calls[4]!.init)).toEqual({ courseId: 'course_1', accessTier: 'paid' });
     expect(body(calls[5]!.init)).toEqual({ chapterId: 'chapter_2', position: 0 });
+  });
+
+  it("reads a learner's progress", async () => {
+    const progress: TopicProgress = {
+      topicId: 'topic_1',
+      learnerId: 'learner 1',
+      completed: false,
+      completedAt: null,
+      lessonsCompleted: 1,
+      lessonsTotal: 1,
+      finalExam: { examId: 'exam_1', passed: false, score: null, passedAt: null },
+      chapters: [
+        {
+          chapterId: 'chapter_1',
+          completed: true,
+          completedAt: '2026-11-03T09:00:00.000Z',
+          quiz: null,
+          lessons: [
+            { lessonId: 'lesson_1', courseId: 'course_1', completed: true, completedAt: '2026-11-03T09:00:00.000Z' },
+          ],
+        },
+      ],
+    };
+    const { client, calls } = setup(() => jsonResponse(progress));
+    expect(await client.progress('topic_1', 'learner 1')).toEqual(progress);
+    expect(calls[0]!.url).toBe(`${BASE}/topics/topic_1/progress?learnerId=learner+1`);
   });
 
   it('never retries creates, so a flaky engine cannot duplicate a lesson', async () => {

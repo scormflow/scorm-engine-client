@@ -4,6 +4,10 @@
  * holds ordered lessons, and each lesson launches one uploaded course. Order
  * is a 0-based `position`; sending one moves the item there and the engine
  * renumbers its siblings. All calls need the API key.
+ *
+ * As learners finish lessons, chapters and whole topics the engine emits
+ * `lesson.completed`, `chapter.completed` and `topic.completed`; `progress`
+ * reads the same state on demand.
  */
 import { HttpClient, type HttpClientOptions } from './http/http-client.js';
 
@@ -62,6 +66,75 @@ export interface TopicOutline extends Topic {
   /** The learner holds an active entitlement for the topic. */
   entitled: boolean;
   chapters: Array<Omit<Chapter, 'lessons'> & { lessons: OutlineLesson[] }>;
+}
+
+export interface ExamProgress {
+  examId: string;
+  passed: boolean;
+  /** Best passing score, 0–100; null until passed. */
+  score: number | null;
+  /** When the exam was first passed. */
+  passedAt: string | null;
+}
+
+export interface LessonProgress {
+  lessonId: string;
+  courseId: string;
+  /** An attempt on the lesson's course is completed and not failed. */
+  completed: boolean;
+  completedAt: string | null;
+}
+
+export interface ChapterProgress {
+  chapterId: string;
+  /** Every lesson completed and the quiz, if any, passed. Never true for an empty chapter. */
+  completed: boolean;
+  completedAt: string | null;
+  quiz: ExamProgress | null;
+  lessons: LessonProgress[];
+}
+
+/** A learner's progress from {@link TopicsClient.progress}, chapters and lessons in order. */
+export interface TopicProgress {
+  topicId: string;
+  learnerId: string;
+  /** Every chapter with content completed and the final exam, if any, passed. */
+  completed: boolean;
+  /** When the last requirement was met. */
+  completedAt: string | null;
+  lessonsCompleted: number;
+  lessonsTotal: number;
+  finalExam: ExamProgress | null;
+  chapters: ChapterProgress[];
+}
+
+/** `data` of the `lesson.completed` webhook event. */
+export interface LessonCompletedEventData {
+  lessonId: string;
+  chapterId: string;
+  topicId: string;
+  courseId: string;
+  /** The attempt that completed the lesson. */
+  attemptId: string | null;
+  learnerId: string;
+  completedAt: string;
+}
+
+/** `data` of the `chapter.completed` webhook event. */
+export interface ChapterCompletedEventData {
+  chapterId: string;
+  topicId: string;
+  learnerId: string;
+  completedAt: string;
+}
+
+/** `data` of the `topic.completed` webhook event. */
+export interface TopicCompletedEventData {
+  topicId: string;
+  learnerId: string;
+  /** The final exam's best score, or null when the topic has none. */
+  score: number | null;
+  completedAt: string;
 }
 
 export interface CreateTopicRequest {
@@ -127,6 +200,11 @@ export class TopicsClient {
    */
   outline(topicId: string, query: { learnerId?: string } = {}, options?: Signal): Promise<TopicOutline> {
     return this.http.get<TopicOutline>(`topics/${enc(topicId)}/outline`, { query: { ...query }, ...sig(options) });
+  }
+
+  /** Which lessons, chapters and exams `learnerId` has completed, and whether the topic is done. */
+  progress(topicId: string, learnerId: string, options?: Signal): Promise<TopicProgress> {
+    return this.http.get<TopicProgress>(`topics/${enc(topicId)}/progress`, { query: { learnerId }, ...sig(options) });
   }
 
   /** Not retried, like the other create calls below: a blind retry could create it twice. */

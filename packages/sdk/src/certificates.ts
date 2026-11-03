@@ -3,8 +3,9 @@
  * `/attempts/:id/certificate` REST surface.
  *
  * The engine issues a certificate automatically the first time an attempt is
- * completed and not failed. Tenant-wide calls (`list`, `get`, `pdf`, `revoke`,
- * `issue`) need the API key; the attempt-scoped reads (`forAttempt`,
+ * completed and not failed, and one per learner for a completed topic.
+ * Tenant-wide calls (`list`, `get`, `pdf`, `revoke`, `issue`, `forTopic`,
+ * `issueForTopic`) need the API key; the attempt-scoped reads (`forAttempt`,
  * `attemptPdf`, `attemptPdfUrl`) also work with the attempt's player token, so
  * a learner-facing page can show and download its own certificate. `verify`
  * is public.
@@ -19,15 +20,19 @@ export interface Certificate {
   /** Public verification code printed on the PDF, e.g. `7KQ2-M9XD-4TPA`. */
   serial: string;
   status: CertificateStatus;
-  attemptId: string;
-  courseId: string;
+  /** Null for a topic certificate. */
+  attemptId: string | null;
+  /** Null for a topic certificate. */
+  courseId: string | null;
+  /** Set for a topic certificate, null for an attempt's. */
+  topicId: string | null;
   /** The learner's id in your system. */
   learnerId: string | null;
   /** As printed: the learner's name at issue time, or their id if they had none. */
   learnerName: string;
-  /** The course title at issue time. */
+  /** The course title at issue time, or the topic title for a topic certificate. */
   courseTitle: string;
-  /** 0–100, or null when the attempt reported no score. */
+  /** 0–100, or null when the attempt (or the topic's final exam) has no score. */
   scorePercent: number | null;
   completedAt: string;
   issuedAt: string;
@@ -55,6 +60,7 @@ export interface CertificateQuery {
   /** The learner's id in your system. */
   learnerId?: string;
   courseId?: string;
+  topicId?: string;
   status?: CertificateStatus;
   /** 1–100, default 25. */
   limit?: number;
@@ -69,7 +75,7 @@ export interface CertificateList {
 
 export interface IssueCertificateResult {
   certificate: Certificate;
-  /** False when the attempt already had a certificate. */
+  /** False when the attempt (or the learner's topic) already had a certificate. */
   created: boolean;
 }
 
@@ -77,8 +83,9 @@ export interface IssueCertificateResult {
 export interface CertificateEventData {
   certificateId: string;
   serial: string;
-  attemptId: string;
-  courseId: string;
+  attemptId: string | null;
+  courseId: string | null;
+  topicId: string | null;
   learnerId: string | null;
   learnerName: string;
   courseTitle: string;
@@ -186,6 +193,32 @@ export class CertificatesClient {
     const res = await this.http.raw({
       method: 'POST',
       path: `attempts/${enc(attemptId)}/certificate`,
+      retries: 0,
+      ...sig(options),
+    });
+    return { certificate: (await res.json()) as Certificate, created: res.status === 201 };
+  }
+
+  /** The learner's certificate for a completed topic, or `null` if it has none yet. */
+  async forTopic(topicId: string, learnerId: string, options?: Signal): Promise<Certificate | null> {
+    try {
+      return await this.http.get<Certificate>(`topics/${enc(topicId)}/certificate/${enc(learnerId)}`, sig(options));
+    } catch (err) {
+      if (err instanceof ScormHttpError && err.status === 404 && err.code === 'certificate_not_found') return null;
+      throw err;
+    }
+  }
+
+  /**
+   * Issue the learner's topic certificate now — for topics completed before
+   * certificates were enabled. Idempotent; rejects with a 409
+   * (`topic_not_completed`) until the learner has completed the topic.
+   */
+  async issueForTopic(topicId: string, learnerId: string, options?: Signal): Promise<IssueCertificateResult> {
+    const res = await this.http.raw({
+      method: 'POST',
+      path: `topics/${enc(topicId)}/certificate`,
+      json: { learnerId },
       retries: 0,
       ...sig(options),
     });

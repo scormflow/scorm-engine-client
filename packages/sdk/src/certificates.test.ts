@@ -13,6 +13,7 @@ const CERT: Certificate = {
   status: 'valid',
   attemptId: 'att_1',
   courseId: 'course_1',
+  topicId: null,
   learnerId: 'learner-1',
   learnerName: 'Ada Lovelace',
   courseTitle: 'Safety Basics',
@@ -125,6 +126,30 @@ describe('CertificatesClient', () => {
       jsonResponse({ code: 'attempt_not_eligible', message: 'A certificate needs a completed attempt' }, 409),
     );
     await expect(notEligible.client.issue('att_1')).rejects.toMatchObject({ status: 409, code: 'attempt_not_eligible' });
+  });
+
+  it("reads and issues a learner's topic certificate", async () => {
+    const topicCert: Certificate = { ...CERT, attemptId: null, courseId: null, topicId: 'topic_1', courseTitle: 'Fire Safety' };
+    let completed = false;
+    const { client, calls } = setup((_url, init) => {
+      if (init.method === 'POST') {
+        return completed
+          ? jsonResponse(topicCert, 201)
+          : jsonResponse({ code: 'topic_not_completed', message: 'The learner has not completed this topic' }, 409);
+      }
+      return jsonResponse({ code: 'certificate_not_found', message: 'Certificate not found' }, 404);
+    });
+
+    expect(await client.forTopic('topic_1', 'learner/1')).toBeNull();
+    expect(calls[0]!.url).toBe(`${BASE}/topics/topic_1/certificate/learner%2F1`);
+    await expect(client.issueForTopic('topic_1', 'learner-1')).rejects.toMatchObject({
+      status: 409,
+      code: 'topic_not_completed',
+    });
+    completed = true;
+    expect(await client.issueForTopic('topic_1', 'learner-1')).toEqual({ certificate: topicCert, created: true });
+    expect(calls.at(-1)!.url).toBe(`${BASE}/topics/topic_1/certificate`);
+    expect(JSON.parse(String(calls.at(-1)!.init.body))).toEqual({ learnerId: 'learner-1' });
   });
 
   it('is exposed on the ScormClient facade, sharing its HttpClient', () => {
