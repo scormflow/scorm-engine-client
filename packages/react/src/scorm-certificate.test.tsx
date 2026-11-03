@@ -4,7 +4,7 @@ import { CertificatesClient, ScormClient, type Certificate } from '@scormflow/sd
 
 import { ScormProvider } from './scorm-context.js';
 import { ScormCertificate, ScormCertificateView, formatCertificateDate } from './scorm-certificate.js';
-import { useCertificate, useCertificates } from './use-certificates.js';
+import { useCertificate, useCertificates, useTopicCertificate } from './use-certificates.js';
 
 // SSR does not run effects, so the data-driven states are asserted through the
 // presentational view, and the hooks/component through their initial state.
@@ -20,6 +20,7 @@ const CERT: Certificate = {
   status: 'valid',
   attemptId: 'att_1',
   courseId: 'course_1',
+  topicId: null,
   learnerId: 'learner-1',
   learnerName: 'Ada Lovelace',
   courseTitle: 'Safety Basics',
@@ -43,11 +44,20 @@ function ListState() {
   return <span>{state(useCertificates(certificates, { status: 'valid' }))}</span>;
 }
 
-describe('useCertificate / useCertificates', () => {
+function TopicCertificateState({ learnerId }: { learnerId: string | null }) {
+  return <span>{state(useTopicCertificate(certificates, 'topic_1', learnerId))}</span>;
+}
+
+describe('useCertificate / useCertificates / useTopicCertificate', () => {
   it('loads with an attempt id and idles without one', () => {
     expect(renderToStaticMarkup(<CertificateState attemptId="att_1" />)).toContain('loading');
     expect(renderToStaticMarkup(<CertificateState attemptId={null} />)).toContain('idle');
     expect(renderToStaticMarkup(<ListState />)).toContain('loading');
+  });
+
+  it('loads a topic certificate only once the learner is known', () => {
+    expect(renderToStaticMarkup(<TopicCertificateState learnerId="learner-1" />)).toContain('loading');
+    expect(renderToStaticMarkup(<TopicCertificateState learnerId={null} />)).toContain('idle');
   });
 });
 

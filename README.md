@@ -238,6 +238,10 @@ const { data: grants, grant, revoke } = useEntitlements(client.entitlements, lea
 const { data: exam } = useExam(client.exams, examId);
 const { data: attempts, submit, submitting } = useExamAttempts(client.exams, examId, learnerId);
 
+// Learner progress: completed lessons, chapters and exams; the topic certificate once it's done
+const { data: progress } = useTopicProgress(client.topics, topicId, learnerId);
+const { data: topicCert } = useTopicCertificate(client.certificates, topicId, learnerId);
+
 // Certificate viewer — reads the client from <ScormProvider> (or pass `client`)
 <ScormCertificate attemptId={attemptId} token={playerToken} />
 
@@ -316,6 +320,10 @@ const exam = await client.exams.create({
 });
 const graded = await client.exams.submit(exam.id, { learnerId: 'u-42', answers: { q1: false } });  // { score: 100, passed: true }
 // isExamLocked(err) → 403 locked; isExamAttemptLimitReached(err) → 409 max_attempts_reached
+
+// Topic completion — lessons done + exams passed; the engine emits lesson/chapter/topic.completed
+const progress = await client.topics.progress(topic.id, 'u-42');                 // { completed, lessonsCompleted, chapters, finalExam }
+const diploma  = await client.certificates.forTopic(topic.id, 'u-42');           // null until the topic is completed
 
 // cmi5 — the engine is the LMS; the AU talks to its LRS directly
 const reg      = await client.cmi5.register({ courseId: cmi5Course.id, learnerId });
@@ -460,6 +468,7 @@ Checkboxes reflect the actual state of `main`.
 - [x] Course hierarchy — `client.topics` (topics, chapters, lessons; reorder, retier, move), `useTopics` / `useTopic`
 - [x] Paid-lesson gating — `client.entitlements` (grant, list, check, revoke), `client.topics.outline`, `lessonId` on attempt start + `isLessonLocked`, `useTopicOutline` / `useEntitlements`
 - [x] Exams — `client.exams` (chapter quizzes and final exams; create, get, update, delete, submit, attempts), `isExamLocked` / `isExamAttemptLimitReached`, `useExam` / `useExamAttempts`
+- [x] Topic completion — `client.topics.progress`, `client.certificates.forTopic` / `issueForTopic`, `lesson/chapter/topic.completed` event types, `useTopicProgress` / `useTopicCertificate`
 
 ---
 

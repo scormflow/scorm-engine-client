@@ -85,7 +85,7 @@ export {
 export type { PackageValidationViewProps, PackageValidatorProps } from './package-validation.js';
 export { useCourseVersionDiff, useCourseVersions } from './use-course-versions.js';
 export type { CourseVersionAction, UseCourseVersionsResult } from './use-course-versions.js';
-export { useTopic, useTopics } from './use-topics.js';
+export { useTopic, useTopicProgress, useTopics } from './use-topics.js';
 export type { TopicAction, UseTopicResult } from './use-topics.js';
 export { useEntitlements, useTopicOutline } from './use-entitlements.js';
 export type { UseEntitlementsResult } from './use-entitlements.js';
@@ -120,7 +120,7 @@ export { useWebhookDeliveries, useWebhookEndpoints } from './use-webhooks.js';
 export { appendEngineEvent, useEngineEvents } from './use-engine-events.js';
 export type { UseEngineEventsOptions, UseEngineEventsResult } from './use-engine-events.js';
 
-export { useCertificate, useCertificates } from './use-certificates.js';
+export { useCertificate, useCertificates, useTopicCertificate } from './use-certificates.js';
 export { useLiveActivity, usePlugins, topEventTypes } from './use-plugins.js';
 export type { UseLiveActivityOptions } from './use-plugins.js';
 export { ScormCertificate, ScormCertificateView, formatCertificateDate } from './scorm-certificate.js';

@@ -1,7 +1,7 @@
 /**
- * React bindings for the course hierarchy: the tenant's topics, and one
- * topic's chapter → lesson tree with authoring actions. Needs a client with
- * the API key — these are admin views.
+ * React bindings for the course hierarchy: the tenant's topics, one topic's
+ * chapter → lesson tree with authoring actions, and a learner's progress.
+ * Needs a client with the API key.
  */
 import { useCallback, useState } from 'react';
 import type {
@@ -10,6 +10,7 @@ import type {
   CreateLessonRequest,
   Lesson,
   Topic,
+  TopicProgress,
   TopicTree,
   TopicsClient,
   UpdateChapterRequest,
@@ -22,6 +23,23 @@ import { useAsyncResource, type AsyncResource } from './use-resource.js';
 /** The tenant's topics, newest first. */
 export function useTopics(topics: TopicsClient): AsyncResource<{ data: Topic[] }> {
   return useAsyncResource<{ data: Topic[] }>('topics', (signal) => topics.list({ signal }), true);
+}
+
+/**
+ * The learner's progress through a topic: completed lessons, chapters and
+ * exams, and whether the topic is done. `refetch` after the player reports
+ * completion or an exam is submitted. Idle until both ids are set.
+ */
+export function useTopicProgress(
+  topics: TopicsClient,
+  topicId: string | null | undefined,
+  learnerId: string | null | undefined,
+): AsyncResource<TopicProgress> {
+  return useAsyncResource<TopicProgress>(
+    `topic-progress:${topicId ?? ''}:${learnerId ?? ''}`,
+    (signal) => topics.progress(topicId as string, learnerId as string, { signal }),
+    Boolean(topicId && learnerId),
+  );
 }
 
 export type TopicAction = 'update' | 'chapter' | 'lesson' | 'delete';
