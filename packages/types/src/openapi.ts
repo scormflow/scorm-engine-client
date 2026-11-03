@@ -1339,6 +1339,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/topics/{topicId}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topicId: components["parameters"]["TopicId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A learner's progress through a topic
+         * @description A lesson is completed once any attempt on its course is completed and
+         *     not failed; a chapter once its lessons are and its quiz, if any, is
+         *     passed; the topic once every chapter with content is and its final
+         *     exam, if any, is passed.
+         */
+        get: {
+            parameters: {
+                query: {
+                    learnerId: string;
+                };
+                header?: never;
+                path: {
+                    topicId: components["parameters"]["TopicId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Progress */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TopicProgress"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entitlements": {
         parameters: {
             query?: never;
@@ -4278,6 +4328,7 @@ export interface paths {
                     /** @description The learner's id in your system. */
                     learnerId?: string;
                     courseId?: string;
+                    topicId?: string;
                     status?: "valid" | "revoked";
                     limit?: number;
                     /** @description The previous page's `nextCursor`. */
@@ -4627,6 +4678,133 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/topics/{topicId}/certificate/{learnerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topicId: components["parameters"]["TopicId"];
+                /** @description The learner's id in your system. */
+                learnerId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * The learner's certificate for a completed topic
+         * @description The PDF is at the certificate's `pdfUrl`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    topicId: components["parameters"]["TopicId"];
+                    /** @description The learner's id in your system. */
+                    learnerId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Certificate */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Certificate"];
+                    };
+                };
+                /** @description The learner has no certificate for this topic (yet) — `certificate_not_found` */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/topics/{topicId}/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topicId: components["parameters"]["TopicId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue the learner's topic certificate now
+         * @description For topics completed before certificates were enabled, or whose
+         *     automatic issue failed. Idempotent: a learner who already has the
+         *     topic's certificate gets it back with `200`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    topicId: components["parameters"]["TopicId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        learnerId: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The learner already had this certificate */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Certificate"];
+                    };
+                };
+                /** @description Issued */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Certificate"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description The learner has not completed the topic — `topic_not_completed` */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -6023,6 +6201,47 @@ export interface components {
                 topicId: string;
             };
         };
+        ExamProgress: {
+            examId: string;
+            passed: boolean;
+            /** @description Best passing score; null until passed. */
+            score: number | null;
+            /**
+             * Format: date-time
+             * @description When it was first passed.
+             */
+            passedAt: string | null;
+        };
+        LessonProgress: {
+            lessonId: string;
+            courseId: string;
+            completed: boolean;
+            /** Format: date-time */
+            completedAt: string | null;
+        };
+        ChapterProgress: {
+            chapterId: string;
+            /** @description Never true for a chapter with neither lessons nor a quiz. */
+            completed: boolean;
+            /** Format: date-time */
+            completedAt: string | null;
+            quiz: components["schemas"]["ExamProgress"] | null;
+            lessons: components["schemas"]["LessonProgress"][];
+        };
+        TopicProgress: {
+            topicId: string;
+            learnerId: string;
+            completed: boolean;
+            /**
+             * Format: date-time
+             * @description When the last requirement was met.
+             */
+            completedAt: string | null;
+            lessonsCompleted: number;
+            lessonsTotal: number;
+            finalExam: components["schemas"]["ExamProgress"] | null;
+            chapters: components["schemas"]["ChapterProgress"][];
+        };
         Certificate: {
             id: string;
             /**
@@ -6032,15 +6251,22 @@ export interface components {
             serial: string;
             /** @enum {string} */
             status: "valid" | "revoked";
-            attemptId: string;
-            courseId: string;
+            /** @description Null for a topic certificate. */
+            attemptId: string | null;
+            /** @description Null for a topic certificate. */
+            courseId: string | null;
+            /** @description Set for a topic certificate. */
+            topicId: string | null;
             /** @description The learner's id in your system. */
             learnerId: string | null;
             /** @description As printed — the learner's name at issue time, or their id if they had none. */
             learnerName: string;
-            /** @description The course title at issue time. */
+            /** @description The course title at issue time, or the topic title for a topic certificate. */
             courseTitle: string;
-            /** @description Scaled score × 100, else raw within min/max (0–100 by default). */
+            /**
+             * @description Scaled score × 100, else raw within min/max (0–100 by default). For a
+             *     topic certificate, the final exam's best score, or null without one.
+             */
             scorePercent: number | null;
             /** Format: date-time */
             completedAt: string;
@@ -6209,7 +6435,7 @@ export interface components {
             locations: components["schemas"]["HeatmapLocation"][];
         };
         /** @enum {string} */
-        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "entitlement.granted" | "entitlement.revoked" | "exam.passed" | "exam.failed" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
+        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "lesson.completed" | "chapter.completed" | "topic.completed" | "entitlement.granted" | "entitlement.revoked" | "exam.passed" | "exam.failed" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
         WebhookEndpoint: {
             id: string;
             /** Format: uri */
