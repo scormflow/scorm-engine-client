@@ -29,6 +29,7 @@ export type WebhookEventType =
   | 'course.version.rolled_back'
   | 'certificate.issued'
   | 'certificate.revoked'
+  | 'certificate.reissued'
   | 'lesson.completed'
   | 'chapter.completed'
   | 'topic.completed'

@@ -4,8 +4,8 @@
  *
  * The engine issues a certificate automatically the first time an attempt is
  * completed and not failed, and one per learner for a completed topic.
- * Tenant-wide calls (`list`, `get`, `pdf`, `revoke`, `issue`, `forTopic`,
- * `issueForTopic`) need the API key; the attempt-scoped reads (`forAttempt`,
+ * Tenant-wide calls (`list`, `get`, `pdf`, `revoke`, `reissue`, `issue`,
+ * `forTopic`, `issueForTopic`) need the API key; the attempt-scoped reads (`forAttempt`,
  * `attemptPdf`, `attemptPdfUrl`) also work with the attempt's player token, so
  * a learner-facing page can show and download its own certificate. `verify`
  * is public.
@@ -79,7 +79,7 @@ export interface IssueCertificateResult {
   created: boolean;
 }
 
-/** `data` of the `certificate.issued` and `certificate.revoked` webhook events. */
+/** `data` of the `certificate.issued`, `certificate.revoked` and `certificate.reissued` webhook events. */
 export interface CertificateEventData {
   certificateId: string;
   serial: string;
@@ -94,6 +94,8 @@ export interface CertificateEventData {
   issuedAt: string;
   revokedAt: string | null;
   revokedReason: string | null;
+  /** `certificate.reissued` only: the serial that no longer verifies. */
+  previousSerial?: string;
 }
 
 export interface CertificatePdfUrlOptions {
@@ -138,6 +140,19 @@ export class CertificatesClient {
       reason === undefined ? {} : { reason },
       sig(options),
     );
+  }
+
+  /**
+   * Re-issue: a new serial and issue date, the learner's current name, and any
+   * revocation lifted. The old serial stops verifying. Rejects with a 409
+   * (`attempt_not_eligible` / `topic_not_completed`) once the attempt or topic
+   * no longer qualifies. Not retried: every call issues a new serial.
+   */
+  reissue(certificateId: string, options?: Signal): Promise<Certificate> {
+    return this.http.post<Certificate>(`certificates/${enc(certificateId)}/reissue`, undefined, {
+      retries: 0,
+      ...sig(options),
+    });
   }
 
   /**

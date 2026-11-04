@@ -86,6 +86,24 @@ describe('CertificatesClient', () => {
     expect(JSON.parse(String(calls[1]!.init.body))).toEqual({});
   });
 
+  it('re-issues once, without retrying, and surfaces a 409', async () => {
+    const { client, calls } = setup(() => jsonResponse({ ...CERT, serial: 'NEW0-SER1-AL00' }));
+    expect((await client.reissue('cert 1')).serial).toBe('NEW0-SER1-AL00');
+    expect(calls[0]!.init.method).toBe('POST');
+    expect(calls[0]!.url).toBe(`${BASE}/certificates/cert%201/reissue`);
+
+    // Each call mints a new serial, so a 503 is not retried even when the client would.
+    const fetch = vi.fn<FetchLike>(async () => jsonResponse({ code: 'unavailable', message: 'Try later' }, 503));
+    const retrying = new CertificatesClient({ baseUrl: BASE, apiKey: 'sk_test', fetch, retries: 3 });
+    await expect(retrying.reissue('cert_1')).rejects.toMatchObject({ status: 503 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    const refused = setup(() =>
+      jsonResponse({ code: 'topic_not_completed', message: 'The learner has not completed this topic' }, 409),
+    );
+    await expect(refused.client.reissue('cert_1')).rejects.toMatchObject({ status: 409, code: 'topic_not_completed' });
+  });
+
   it('verifies a code, resolving null for an unknown one', async () => {
     const { client, calls } = setup((url) =>
       url.endsWith('/0000-0000-0000')

@@ -247,6 +247,7 @@ const href = client.certificates.attemptPdfUrl(attemptId, { token, download: tru
 // Admin — API key
 const page = await client.certificates.list({ learnerId: 'learner-42', status: 'valid' });
 await client.certificates.revoke(page.data[0]!.id, 'Issued in error');
+await client.certificates.reissue(page.data[0]!.id);               // new serial, revocation lifted; 409 if no longer eligible
 const { certificate, created } = await client.certificates.issue(attemptId); // backfill; 409 if not eligible
 
 // Public — anyone holding the printed code
