@@ -4543,6 +4543,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/certificates/{certificateId}/reissue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                certificateId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Re-issue a certificate
+         * @description Replaces the certificate in place: a new serial and issue date, the
+         *     learner's current name, a re-read score and title, and any revocation
+         *     lifted. The old serial no longer verifies. An attempt certificate needs
+         *     the attempt to still be completed and not failed; a topic certificate
+         *     needs the topic to still be completed. Emits `certificate.reissued`
+         *     with `previousSerial`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    certificateId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The re-issued certificate */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Certificate"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description The attempt no longer qualifies (`attempt_not_eligible`) or the topic is no longer completed (`topic_not_completed`). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/attempts/{attemptId}/certificate": {
         parameters: {
             query?: never;
@@ -6435,7 +6493,7 @@ export interface components {
             locations: components["schemas"]["HeatmapLocation"][];
         };
         /** @enum {string} */
-        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "lesson.completed" | "chapter.completed" | "topic.completed" | "entitlement.granted" | "entitlement.revoked" | "exam.passed" | "exam.failed" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
+        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "certificate.reissued" | "lesson.completed" | "chapter.completed" | "topic.completed" | "entitlement.granted" | "entitlement.revoked" | "exam.passed" | "exam.failed" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
         WebhookEndpoint: {
             id: string;
             /** Format: uri */
