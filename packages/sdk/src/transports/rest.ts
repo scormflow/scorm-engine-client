@@ -28,7 +28,8 @@ export interface StartAttemptRequest {
   restart?: boolean;
   /**
    * Launch the course as this lesson of a topic. A paid lesson without an
-   * entitlement is refused with a 403 `locked` (see `isLessonLocked`).
+   * entitlement is refused with a 403 `locked` (see `isLessonLocked`), as are the
+   * attempt's later runtime calls if the entitlement is revoked or expires.
    */
   lessonId?: string;
 }

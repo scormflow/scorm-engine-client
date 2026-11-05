@@ -57,7 +57,10 @@ type Signal = { signal?: AbortSignal };
 const sig = (o?: Signal) => (o?.signal ? { signal: o.signal } : {});
 const enc = encodeURIComponent;
 
-/** Starting an attempt for a paid lesson was refused: the learner has no entitlement for its topic. */
+/**
+ * A paid lesson was refused: the learner has no entitlement for its topic. Thrown when starting
+ * the attempt, and by its runtime, commit and sync calls once the grant is revoked or expires.
+ */
 export function isLessonLocked(err: unknown): boolean {
   return err instanceof ScormHttpError && err.status === 403 && err.code === 'locked' && !!err.details?.lessonId;
 }

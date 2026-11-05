@@ -4,6 +4,7 @@ import { ScormClient } from './client.js';
 import { EntitlementsClient, isLessonLocked, type Entitlement } from './entitlements.js';
 import { ScormHttpError } from './errors.js';
 import type { FetchLike } from './http/http-client.js';
+import { isOfflineError } from './transports/offline.js';
 import { RestTransport } from './transports/rest.js';
 
 const BASE = 'https://engine.test/api/v1';
@@ -80,6 +81,28 @@ describe('EntitlementsClient', () => {
     expect((err as ScormHttpError).details).toEqual({ lessonId: 'lesson_2', topicId: 'topic_1' });
     expect(isLessonLocked(new ScormHttpError(403, { code: 'quota_exceeded' }, 'x'))).toBe(false);
     expect(isLessonLocked(new Error('locked'))).toBe(false);
+  });
+
+  it('recognises a lesson locked mid-attempt on runtime calls, without retrying or going offline', async () => {
+    const { calls, fetch } = setup(() =>
+      jsonResponse({ code: 'locked', message: 'x', details: { lessonId: 'lesson_2', topicId: 'topic_1' } }, 403),
+    );
+    const transport = new RestTransport({ baseUrl: BASE, fetch, retries: 2, retryBaseMs: 1 });
+    const errors = [
+      await transport.initialize('att_1').catch((e) => e),
+      await transport.commit('att_1', { 'cmi.core.lesson_location': 'p2' }).catch((e) => e),
+      await transport.sync('att_1', [{ seq: 1, values: {} }]).catch((e) => e),
+    ];
+
+    expect(calls.map((c) => `${c.init.method} ${c.url.slice(BASE.length)}`)).toEqual([
+      'GET /attempts/att_1/runtime',
+      'POST /attempts/att_1/commit',
+      'POST /attempts/att_1/sync',
+    ]);
+    for (const err of errors) {
+      expect(isLessonLocked(err)).toBe(true);
+      expect(isOfflineError(err)).toBe(false);
+    }
   });
 
   it('reads the learner outline through client.topics', async () => {

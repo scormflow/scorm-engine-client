@@ -312,6 +312,8 @@ try {
 } catch (err) {
   if (isLessonLocked(err)) showPaywall();                                                   // 403 locked
 }
+// Revoking or expiring the grant also locks that attempt's runtime, commit and sync calls:
+// the player's onError receives the same 403 locked.
 
 // Exams — graded by the engine; `paid` by default, so they need an entitlement too
 const exam = await client.exams.create({
