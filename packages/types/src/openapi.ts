@@ -1900,6 +1900,9 @@ export interface paths {
                          * @description Launch the course as this lesson of a topic. A `paid` lesson needs
                          *     an active entitlement for its topic, else `403 locked`. The lesson
                          *     must point at this course. Omit it to launch the course on its own.
+                         *     The attempt remembers the lesson (a resumed attempt that had none
+                         *     adopts it), and its runtime, commit and sync calls answer
+                         *     `403 locked` once the entitlement is revoked or expires.
                          */
                         lessonId?: string;
                     };
@@ -2026,7 +2029,11 @@ export interface paths {
                         "application/json": components["schemas"]["RuntimeState"];
                     };
                 };
-                /** @description Token is not valid for this attempt. */
+                /**
+                 * @description Token is not valid for this attempt, or the attempt was launched as a
+                 *     `paid` lesson whose entitlement is no longer active (`locked`, with
+                 *     `details` as in `LockedError`).
+                 */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -2113,7 +2120,11 @@ export interface paths {
                         "application/json": components["schemas"]["CommitResponse"];
                     };
                 };
-                /** @description Token is not valid for this attempt. */
+                /**
+                 * @description Token is not valid for this attempt, or the attempt was launched as a
+                 *     `paid` lesson whose entitlement is no longer active (`locked`, with
+                 *     `details` as in `LockedError`).
+                 */
                 403: {
                     headers: {
                         [name: string]: unknown;
@@ -7376,7 +7387,11 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description Token is not valid for this attempt. */
+            /**
+             * @description Token is not valid for this attempt, or the attempt was launched as a
+             *     `paid` lesson whose entitlement is no longer active (`locked`, with
+             *     `details` as in `LockedError`).
+             */
             403: {
                 headers: {
                     [name: string]: unknown;
