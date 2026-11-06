@@ -323,6 +323,11 @@ const exam = await client.exams.create({
 const graded = await client.exams.submit(exam.id, { learnerId: 'u-42', answers: { q1: false } });  // { score: 100, passed: true }
 // isExamLocked(err) → 403 locked; isExamAttemptLimitReached(err) → 409 max_attempts_reached
 
+// …or delivered as a SCORM package: no questions, learners launch the course, and each
+// finished attempt is recorded as an exam attempt (attemptId set; score null if none reported)
+await client.exams.create({ scope: 'topic', parentId: topic.id, title: 'Final exam', courseId: course.id, passingScore: 80 });
+// Starting that course throws the same isExamLocked / isExamAttemptLimitReached errors
+
 // Topic completion — lessons done + exams passed; the engine emits lesson/chapter/topic.completed
 const progress = await client.topics.progress(topic.id, 'u-42');                 // { completed, lessonsCompleted, chapters, finalExam }
 const diploma  = await client.certificates.forTopic(topic.id, 'u-42');           // null until the topic is completed
@@ -469,7 +474,7 @@ Checkboxes reflect the actual state of `main`.
 - [ ] Universal content gateway client (SCORM / xAPI / cmi5 / H5P / HTML / video / PDF)
 - [x] Course hierarchy — `client.topics` (topics, chapters, lessons; reorder, retier, move), `useTopics` / `useTopic`
 - [x] Paid-lesson gating — `client.entitlements` (grant, list, check, revoke), `client.topics.outline`, `lessonId` on attempt start + `isLessonLocked`, `useTopicOutline` / `useEntitlements`
-- [x] Exams — `client.exams` (chapter quizzes and final exams; create, get, update, delete, submit, attempts), `isExamLocked` / `isExamAttemptLimitReached`, `useExam` / `useExamAttempts`
+- [x] Exams — `client.exams` (chapter quizzes and final exams, or SCORM package exams via `courseId`; create, get, update, delete, submit, attempts), `isExamLocked` / `isExamAttemptLimitReached`, `useExam` / `useExamAttempts`
 - [x] Topic completion — `client.topics.progress`, `client.certificates.forTopic` / `issueForTopic`, `lesson/chapter/topic.completed` event types, `useTopicProgress` / `useTopicCertificate`
 
 ---
