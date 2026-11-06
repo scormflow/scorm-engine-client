@@ -520,7 +520,10 @@ export interface paths {
                     content?: never;
                 };
                 404: components["responses"]["NotFound"];
-                /** @description A lesson still uses the course (`course_in_use`); remove it from its topics first. */
+                /**
+                 * @description A lesson still uses the course, or an exam is delivered as it
+                 *     (`course_in_use`); remove the lessons or delete the exam first.
+                 */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1622,7 +1625,10 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 404: components["responses"]["NotFound"];
-                /** @description The chapter already has a quiz or the topic a final exam (`exam_exists`). */
+                /**
+                 * @description The chapter already has a quiz, the topic a final exam, or the course is
+                 *     already delivered as an exam (`exam_exists`).
+                 */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1822,7 +1828,10 @@ export interface paths {
                     };
                 };
                 404: components["responses"]["NotFound"];
-                /** @description The learner has used all `maxAttempts` (`max_attempts_reached`). */
+                /**
+                 * @description The learner has used all `maxAttempts` (`max_attempts_reached`), or the
+                 *     exam is a SCORM package taken by launching its course (`package_exam`).
+                 */
                 409: {
                     headers: {
                         [name: string]: unknown;
@@ -1928,16 +1937,28 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
-                /** @description The lesson is `paid` and the learner has no active entitlement for its topic (`locked`). */
+                /**
+                 * @description The lesson, or the package exam the course delivers, is `paid` and the
+                 *     learner has no active entitlement for its topic (`locked`).
+                 */
                 403: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["LockedError"];
+                        "application/json": components["schemas"]["LockedError"] | components["schemas"]["ExamLockedError"];
                     };
                 };
                 404: components["responses"]["NotFound"];
+                /** @description The course is a package exam and the learner has used all its `maxAttempts` (`max_attempts_reached`). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -6210,7 +6231,13 @@ export interface components {
             /** @description The chapter or topic id. */
             parentId: string;
             title: string;
-            questions: components["schemas"]["Question"][];
+            /**
+             * @description Deliver the exam as this SCORM package instead of engine-graded
+             *     questions; omit `questions` then. A course can deliver one exam.
+             */
+            courseId?: string;
+            /** @description Required unless `courseId` is set. */
+            questions?: components["schemas"]["Question"][];
             passingScore: number;
             /** @description Submissions allowed per learner; omit or `null` for unlimited. */
             maxAttempts?: number | null;
@@ -6221,6 +6248,7 @@ export interface components {
         };
         ExamPatch: {
             title?: string;
+            /** @description Not allowed on a SCORM package exam. */
             questions?: components["schemas"]["Question"][];
             passingScore?: number;
             maxAttempts?: number | null;
@@ -6234,7 +6262,10 @@ export interface components {
             topicId: string;
             /** @description Set for a chapter quiz. */
             chapterId: string | null;
+            /** @description The SCORM package the exam is delivered as. */
+            courseId: string | null;
             title: string;
+            /** @description Empty for a SCORM package exam. */
             questions: components["schemas"]["Question"][];
             passingScore: number;
             maxAttempts: number | null;
@@ -6257,9 +6288,12 @@ export interface components {
             learnerId: string;
             /** @description The learner's 1-based submission count for the exam. */
             number: number;
-            /** @description Percentage of points earned. */
-            score: number;
+            /** @description The SCORM attempt a package exam was taken in. */
+            attemptId: string | null;
+            /** @description Percentage of points earned; null when a package exam reported no score. */
+            score: number | null;
             passed: boolean;
+            /** @description Empty for a SCORM package exam. */
             results: components["schemas"]["QuestionResult"][];
             /** Format: date-time */
             submittedAt: string;
