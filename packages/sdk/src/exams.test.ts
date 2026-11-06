@@ -5,6 +5,7 @@ import { isLessonLocked } from './entitlements.js';
 import { ScormHttpError } from './errors.js';
 import { ExamsClient, isExamAttemptLimitReached, isExamLocked, type ExamAttempt } from './exams.js';
 import type { FetchLike } from './http/http-client.js';
+import { RestTransport } from './transports/rest.js';
 
 const BASE = 'https://engine.test/api/v1';
 
@@ -17,6 +18,7 @@ const ATTEMPT: ExamAttempt = {
   examId: 'exam_1',
   learnerId: 'learner 1',
   number: 1,
+  attemptId: null,
   score: 75,
   passed: true,
   results: [{ questionId: 'q1', correct: true, points: 3, earned: 3 }],
@@ -96,6 +98,29 @@ describe('ExamsClient', () => {
     const limit = new ScormHttpError(409, { code: 'max_attempts_reached', details: { maxAttempts: 1 } }, 'x');
     expect(isExamAttemptLimitReached(limit)).toBe(true);
     expect(isExamAttemptLimitReached(locked)).toBe(false);
+  });
+
+  it('authors a SCORM package exam and recognises its refused launches', async () => {
+    const { client, calls } = setup();
+    await client.create({ scope: 'topic', parentId: 'topic_1', title: 'Final', courseId: 'course_1', passingScore: 80 });
+    expect(body(calls[0]!.init)).toEqual({
+      scope: 'topic',
+      parentId: 'topic_1',
+      title: 'Final',
+      courseId: 'course_1',
+      passingScore: 80,
+    });
+
+    const refusals = [
+      jsonResponse({ code: 'locked', message: 'x', details: { examId: 'exam_1', topicId: 'topic_1' } }, 403),
+      jsonResponse({ code: 'max_attempts_reached', message: 'x', details: { examId: 'exam_1', maxAttempts: 1 } }, 409),
+    ];
+    const transport = new RestTransport({ baseUrl: BASE, fetch: async () => refusals.shift()!, retries: 0 });
+    const locked = await transport.startAttempt('course_1', { learnerId: 'l' }).catch((e) => e);
+    expect(isExamLocked(locked)).toBe(true);
+    expect(isLessonLocked(locked)).toBe(false);
+    const spent = await transport.startAttempt('course_1', { learnerId: 'l' }).catch((e) => e);
+    expect(isExamAttemptLimitReached(spent)).toBe(true);
   });
 
   it('is exposed on ScormClient over the shared HTTP client', () => {

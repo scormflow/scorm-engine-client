@@ -4,6 +4,10 @@
  * all-or-nothing, the score is the percentage of points earned, and an
  * attempt passes at `passingScore` or above. `paid` exams (the default) need
  * an active entitlement for the topic. All calls need the API key.
+ *
+ * An exam with a `courseId` is a SCORM package instead: learners take it by
+ * starting an attempt on that course, and each attempt that finishes is
+ * recorded as an exam attempt with the package's score and pass/fail.
  */
 import { ScormHttpError } from './errors.js';
 import { HttpClient, type HttpClientOptions } from './http/http-client.js';
@@ -43,7 +47,10 @@ export interface Exam {
   topicId: string;
   /** Set for a chapter quiz. */
   chapterId: string | null;
+  /** The SCORM package the exam is delivered as; null for engine-graded questions. */
+  courseId: string | null;
   title: string;
+  /** Empty for a SCORM package exam. */
   questions: Question[];
   /** Minimum score, 0–100, to pass. */
   passingScore: number;
@@ -61,7 +68,10 @@ export interface CreateExamRequest {
   /** The chapter or topic id. */
   parentId: string;
   title: string;
-  questions: Question[];
+  /** Deliver the exam as this SCORM package; leave out `questions` then. */
+  courseId?: string;
+  /** Required unless `courseId` is set. */
+  questions?: Question[];
   passingScore: number;
   maxAttempts?: number | null;
   timeLimitMinutes?: number | null;
@@ -69,7 +79,7 @@ export interface CreateExamRequest {
   accessTier?: AccessTier;
 }
 
-export type UpdateExamRequest = Partial<Omit<CreateExamRequest, 'scope' | 'parentId'>>;
+export type UpdateExamRequest = Partial<Omit<CreateExamRequest, 'scope' | 'parentId' | 'courseId'>>;
 
 /** Question id → answer; missing or `null` answers score 0. */
 export type ExamAnswers = Record<string, string | string[] | boolean | null>;
@@ -87,9 +97,12 @@ export interface ExamAttempt {
   learnerId: string;
   /** The learner's 1-based submission count for the exam. */
   number: number;
-  /** Percentage of points earned, 0–100. */
-  score: number;
+  /** The SCORM attempt a package exam was taken in. */
+  attemptId: string | null;
+  /** Percentage of points earned, 0–100; null when a package exam reported no score. */
+  score: number | null;
   passed: boolean;
+  /** Empty for a SCORM package exam. */
   results: QuestionResult[];
   submittedAt: string;
 }
@@ -101,9 +114,11 @@ export interface ExamEventData {
   scope: ExamScope;
   topicId: string;
   chapterId: string | null;
+  /** The SCORM attempt a package exam was taken in. */
+  attemptId: string | null;
   learnerId: string;
   number: number;
-  score: number;
+  score: number | null;
   passingScore: number;
   passed: boolean;
   submittedAt: string;
@@ -114,12 +129,15 @@ type Signal = { signal?: AbortSignal };
 const sig = (o?: Signal) => (o?.signal ? { signal: o.signal } : {});
 const enc = encodeURIComponent;
 
-/** Submitting a paid exam was refused: the learner has no entitlement for its topic. */
+/**
+ * Submitting a paid exam, or starting an attempt on a paid package exam's
+ * course, was refused: the learner has no entitlement for its topic.
+ */
 export function isExamLocked(err: unknown): boolean {
   return err instanceof ScormHttpError && err.status === 403 && err.code === 'locked' && !!err.details?.examId;
 }
 
-/** The learner has used every attempt the exam allows. */
+/** The learner has used every attempt the exam allows, by submission or by package launch. */
 export function isExamAttemptLimitReached(err: unknown): boolean {
   return err instanceof ScormHttpError && err.status === 409 && err.code === 'max_attempts_reached';
 }
@@ -159,7 +177,10 @@ export class ExamsClient {
     return this.http.delete<void>(`exams/${enc(examId)}`);
   }
 
-  /** Grade a submission. Not retried, so a flaky engine cannot use up an attempt twice. */
+  /**
+   * Grade a submission. Not retried, so a flaky engine cannot use up an attempt
+   * twice. A package exam answers 409 `package_exam`; launch its course instead.
+   */
   submit(examId: string, body: { learnerId: string; answers: ExamAnswers }, options?: Signal): Promise<ExamAttempt> {
     return this.http.post<ExamAttempt>(`exams/${enc(examId)}/attempts`, body, { retries: 0, ...sig(options) });
   }
