@@ -266,6 +266,17 @@ export type {
   QuestionType,
   UpdateExamRequest,
 } from './exams.js';
+export { DispatchesClient, isDispatchInactive } from './dispatches.js';
+export type {
+  CreateDispatchRequest,
+  Dispatch,
+  DispatchEventData,
+  DispatchLaunch,
+  DispatchLaunchedEventData,
+  DispatchLaunchRequest,
+  DispatchStatus,
+  UpdateDispatchRequest,
+} from './dispatches.js';
 export { ReplayClient, ReplayRecorder, REPLAY_EVENT_TYPES, isReplayCaptureDisabled } from './replay.js';
 export type {
   AttemptReplay,

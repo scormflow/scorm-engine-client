@@ -1,0 +1,119 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { ScormClient } from './client.js';
+import { DispatchesClient, isDispatchInactive, type Dispatch } from './dispatches.js';
+import { ScormHttpError } from './errors.js';
+import type { FetchLike } from './http/http-client.js';
+import { isOfflineError } from './transports/offline.js';
+import { RestTransport } from './transports/rest.js';
+
+const BASE = 'https://engine.test/api/v1';
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+}
+
+const DISPATCH: Dispatch = {
+  id: 'd_1',
+  lessonId: 'lesson_1',
+  key: 'dk_abc',
+  status: 'active',
+  enabled: true,
+  allowedDomains: ['lms.acme.com'],
+  maxRegistrations: 500,
+  registrations: 0,
+  expiresAt: null,
+  revokedAt: null,
+  createdAt: '2026-11-07T09:00:00.000Z',
+  updatedAt: '2026-11-07T09:00:00.000Z',
+};
+
+const INACTIVE = { code: 'dispatch_inactive', message: 'This dispatch is revoked', details: { dispatchId: 'd_1', status: 'revoked' } };
+
+function setup(respond: (url: string, init: RequestInit) => Response = () => jsonResponse(DISPATCH), retries = 0) {
+  const calls: Array<{ url: string; init: RequestInit }> = [];
+  const fetch = vi.fn<FetchLike>(async (url, init) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    return respond(String(url), init ?? {});
+  });
+  const opts = { baseUrl: BASE, apiKey: 'sk_test', fetch, retries, retryBaseMs: 1 };
+  return { client: new DispatchesClient(opts), calls, fetch };
+}
+
+const body = (init: RequestInit) => JSON.parse(String(init.body));
+
+describe('DispatchesClient', () => {
+  it('creates, lists, reads, updates and revokes on the right routes', async () => {
+    const { client, calls } = setup();
+    await client.create({ lessonId: 'lesson_1', allowedDomains: ['lms.acme.com'], maxRegistrations: 500 });
+    await client.list({ lessonId: 'lesson_1' });
+    await client.list();
+    await client.get('d/1');
+    await client.update('d_1', { enabled: false, rotateKey: true });
+    await client.revoke('d_1');
+
+    expect(calls.map((c) => `${c.init.method} ${c.url.slice(BASE.length)}`)).toEqual([
+      'POST /dispatches',
+      'GET /dispatches?lessonId=lesson_1',
+      'GET /dispatches',
+      'GET /dispatches/d%2F1',
+      'PATCH /dispatches/d_1',
+      'DELETE /dispatches/d_1',
+    ]);
+    expect(body(calls[0]!.init)).toEqual({ lessonId: 'lesson_1', allowedDomains: ['lms.acme.com'], maxRegistrations: 500 });
+    expect(body(calls[4]!.init)).toEqual({ enabled: false, rotateKey: true });
+  });
+
+  it('never retries a create, so a flaky engine cannot make two dispatches', async () => {
+    const { client, fetch } = setup(() => jsonResponse({ code: 'unavailable', message: 'x' }, 503), 3);
+    await expect(client.create({ lessonId: 'lesson_1' })).rejects.toBeInstanceOf(ScormHttpError);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('downloads the package as a zip Blob', async () => {
+    const { client, calls } = setup(
+      () => new Response(new Uint8Array([0x50, 0x4b, 3, 4]), { headers: { 'content-type': 'application/zip' } }),
+    );
+    const zip = await client.download('d_1');
+    expect(calls[0]!.url).toBe(`${BASE}/dispatches/d_1/download`);
+    expect(new Headers(calls[0]!.init.headers).get('accept')).toBe('application/zip');
+    expect(zip.type).toBe('application/zip');
+    expect(zip.size).toBe(4);
+  });
+
+  it('launches with the dispatch key and recognises an inactive dispatch', async () => {
+    const launched = { attemptId: 'att_1', resumed: false, version: 'SCORM_1_2', token: 't', expiresAt: 'x', playUrl: 'p' };
+    const ok = setup(() => jsonResponse(launched, 201));
+    expect(await ok.client.launch('d_1', { key: 'dk_abc', learnerId: 'u-1', learnerName: 'Ada' })).toEqual(launched);
+    expect(ok.calls[0]!.url).toBe(`${BASE}/dispatches/d_1/launch`);
+    expect(body(ok.calls[0]!.init)).toEqual({ key: 'dk_abc', learnerId: 'u-1', learnerName: 'Ada' });
+
+    const refused = setup(() => jsonResponse(INACTIVE, 403));
+    const err = await refused.client.launch('d_1', { key: 'dk_abc', learnerId: 'u-1' }).catch((e) => e);
+    expect(isDispatchInactive(err)).toBe(true);
+    expect((err as ScormHttpError).details).toEqual({ dispatchId: 'd_1', status: 'revoked' });
+    expect(isDispatchInactive(new ScormHttpError(403, { code: 'locked' }, 'x'))).toBe(false);
+    expect(isDispatchInactive(new Error('dispatch_inactive'))).toBe(false);
+  });
+
+  it('recognises a dispatch cut off mid-attempt on runtime calls, without retrying or going offline', async () => {
+    const { calls, fetch } = setup(() => jsonResponse(INACTIVE, 403));
+    const transport = new RestTransport({ baseUrl: BASE, fetch, retries: 2, retryBaseMs: 1 });
+    const errors = [
+      await transport.initialize('att_1').catch((e) => e),
+      await transport.commit('att_1', { 'cmi.core.lesson_location': 'p2' }).catch((e) => e),
+      await transport.sync('att_1', [{ seq: 1, values: {} }]).catch((e) => e),
+    ];
+    expect(calls).toHaveLength(3);
+    for (const err of errors) {
+      expect(isDispatchInactive(err)).toBe(true);
+      expect(isOfflineError(err)).toBe(false);
+    }
+  });
+
+  it('is exposed on ScormClient over the shared HTTP client', () => {
+    const client = new ScormClient({ baseUrl: BASE, apiKey: 'sk_test' });
+    expect(client.dispatches).toBeInstanceOf(DispatchesClient);
+    expect(client.dispatches.http).toBe(client.http);
+  });
+});
