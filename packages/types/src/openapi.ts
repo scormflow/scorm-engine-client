@@ -94,6 +94,12 @@ export interface paths {
                     replay?: components["parameters"]["ReplayCapture"];
                     /** @description With `replay`, also record where the learner clicks (x / y relative to the content viewport). */
                     pointer?: components["parameters"]["ReplayPointer"];
+                    /**
+                     * @description `1` / `true` also posts every commit to the parent window as
+                     *     `{ source: 'scormflow', type: 'commit', values, terminate }`. Used by
+                     *     the SCORM dispatch loader to replay progress into the external LMS.
+                     */
+                    mirror?: "1" | "true";
                 };
                 header?: never;
                 path: {
@@ -1565,6 +1571,346 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/dispatches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List dispatches, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    lessonId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The tenant's dispatches */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Dispatch"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /**
+         * Dispatch a lesson to an external LMS
+         * @description Creates the dispatch with a new key. Emits `dispatch.created`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        lessonId: string;
+                        /** @description Hostnames, matched case-insensitively along with their subdomains. */
+                        allowedDomains?: string[];
+                        maxRegistrations?: number | null;
+                        /**
+                         * Format: date-time
+                         * @description Must be in the future; omit or `null` for no expiry.
+                         */
+                        expiresAt?: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The new dispatch */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Dispatch"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dispatches/{dispatchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispatchId: components["parameters"]["DispatchId"];
+            };
+            cookie?: never;
+        };
+        /** Get a dispatch */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    dispatchId: components["parameters"]["DispatchId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The dispatch */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Dispatch"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a dispatch
+         * @description Permanent: the dispatch is kept with status `revoked`, its launches and
+         *     the runtime calls of its attempts are refused from now on. Revoking twice
+         *     is a no-op. Emits `dispatch.revoked`.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    dispatchId: components["parameters"]["DispatchId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The revoked dispatch */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Dispatch"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Enable or disable a dispatch, change its limits or rotate its key
+         * @description Only the fields sent change. `rotateKey: true` issues a new key; packages
+         *     downloaded before stop launching until they are downloaded again.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    dispatchId: components["parameters"]["DispatchId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        enabled?: boolean;
+                        allowedDomains?: string[];
+                        maxRegistrations?: number | null;
+                        /** Format: date-time */
+                        expiresAt?: string | null;
+                        rotateKey?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The updated dispatch */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Dispatch"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+                /** @description The dispatch is revoked (`dispatch_revoked`). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/dispatches/{dispatchId}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispatchId: components["parameters"]["DispatchId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download the dispatch as a SCORM package
+         * @description The package's loader calls back to the host this request was made to,
+         *     so download it through the engine's public URL.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    dispatchId: components["parameters"]["DispatchId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description SCORM package to upload to the external LMS */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/zip": string;
+                    };
+                };
+                404: components["responses"]["NotFound"];
+                /** @description The dispatch is revoked (`dispatch_revoked`). */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dispatches/{dispatchId}/launch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispatchId: components["parameters"]["DispatchId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Launch a dispatched lesson for a learner of the external LMS
+         * @description Called by the downloaded package; authenticated by the dispatch key.
+         *     Starts an attempt, or resumes the learner's open one, on the lesson's
+         *     course. The portal is the hostname of the request's `Origin` (or else
+         *     `Referer`). Emits `dispatch.launched`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    dispatchId: components["parameters"]["DispatchId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        key: string;
+                        /** @description The learner's id in the external LMS. */
+                        learnerId: string;
+                        learnerName?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The learner's open attempt was resumed. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DispatchLaunch"];
+                    };
+                };
+                /** @description A new attempt was started. */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DispatchLaunch"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                /** @description Wrong dispatch key. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /**
+                 * @description The dispatch is not active (`dispatch_inactive`, `details: { dispatchId,
+                 *     status }`), the portal is not in `allowedDomains`
+                 *     (`domain_not_allowed`), or a new learner would exceed
+                 *     `maxRegistrations` (`registration_limit_reached`).
+                 */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/exams": {
         parameters: {
             query?: never;
@@ -2053,7 +2399,8 @@ export interface paths {
                 /**
                  * @description Token is not valid for this attempt, or the attempt was launched as a
                  *     `paid` lesson whose entitlement is no longer active (`locked`, with
-                 *     `details` as in `LockedError`).
+                 *     `details` as in `LockedError`), or through a dispatch that is no
+                 *     longer active (`dispatch_inactive`, `details: { dispatchId, status }`).
                  */
                 403: {
                     headers: {
@@ -2144,7 +2491,8 @@ export interface paths {
                 /**
                  * @description Token is not valid for this attempt, or the attempt was launched as a
                  *     `paid` lesson whose entitlement is no longer active (`locked`, with
-                 *     `details` as in `LockedError`).
+                 *     `details` as in `LockedError`), or through a dispatch that is no
+                 *     longer active (`dispatch_inactive`, `details: { dispatchId, status }`).
                  */
                 403: {
                     headers: {
@@ -6204,6 +6552,47 @@ export interface components {
                 topicId: string;
             };
         };
+        /**
+         * @description An enabled dispatch past `expiresAt` is `expired`.
+         * @enum {string}
+         */
+        DispatchStatus: "active" | "disabled" | "expired" | "revoked";
+        Dispatch: {
+            id: string;
+            lessonId: string;
+            /** @description Embedded in the downloaded package; launches must present it. */
+            key: string;
+            status: components["schemas"]["DispatchStatus"];
+            enabled: boolean;
+            /** @description Hostnames (and their subdomains) the package may be launched from; empty for any. */
+            allowedDomains: string[];
+            /** @description Distinct learners allowed to launch; `null` for unlimited. */
+            maxRegistrations: number | null;
+            /** @description Distinct learners who have launched through the dispatch. */
+            registrations: number;
+            /** Format: date-time */
+            expiresAt: string | null;
+            /** Format: date-time */
+            revokedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        DispatchLaunch: {
+            attemptId: string;
+            resumed: boolean;
+            version: components["schemas"]["ScormVersion"];
+            /** @description Attempt JWT. */
+            token: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /**
+             * Format: uri
+             * @description The `/play` page for the attempt, with `mirror=1`.
+             */
+            playUrl: string;
+        };
         ChoiceOption: {
             id: string;
             text: string;
@@ -6538,7 +6927,7 @@ export interface components {
             locations: components["schemas"]["HeatmapLocation"][];
         };
         /** @enum {string} */
-        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "certificate.reissued" | "lesson.completed" | "chapter.completed" | "topic.completed" | "entitlement.granted" | "entitlement.revoked" | "exam.passed" | "exam.failed" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
+        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "certificate.reissued" | "lesson.completed" | "chapter.completed" | "topic.completed" | "entitlement.granted" | "entitlement.revoked" | "exam.passed" | "exam.failed" | "dispatch.created" | "dispatch.launched" | "dispatch.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
         WebhookEndpoint: {
             id: string;
             /** Format: uri */
@@ -7096,6 +7485,7 @@ export interface components {
         ChapterId: string;
         ExamId: string;
         AttemptId: string;
+        DispatchId: string;
         Limit: number;
         /** @description `1` to download (`Content-Disposition: attachment`) instead of viewing inline. */
         CertificateDownload: "1" | "true";
@@ -7424,7 +7814,8 @@ export interface operations {
             /**
              * @description Token is not valid for this attempt, or the attempt was launched as a
              *     `paid` lesson whose entitlement is no longer active (`locked`, with
-             *     `details` as in `LockedError`).
+             *     `details` as in `LockedError`), or through a dispatch that is no
+             *     longer active (`dispatch_inactive`, `details: { dispatchId, status }`).
              */
             403: {
                 headers: {
