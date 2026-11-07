@@ -332,6 +332,12 @@ await client.exams.create({ scope: 'topic', parentId: topic.id, title: 'Final ex
 const progress = await client.topics.progress(topic.id, 'u-42');                 // { completed, lessonsCompleted, chapters, finalExam }
 const diploma  = await client.certificates.forTopic(topic.id, 'u-42');           // null until the topic is completed
 
+// SCORM dispatch — upload a thin package to another LMS; its launches are tracked here
+const dispatch = await client.dispatches.create({ lessonId: lesson.id, allowedDomains: ['lms.acme.com'], maxRegistrations: 500 });
+const zip      = await client.dispatches.download(dispatch.id);                  // Blob; loader calls back to baseUrl
+await client.dispatches.update(dispatch.id, { enabled: false });                 // or { rotateKey: true }, revoke(id)
+// isDispatchInactive(err) → 403 dispatch_inactive on launch and on the attempt's runtime calls
+
 // cmi5 — the engine is the LMS; the AU talks to its LRS directly
 const reg      = await client.cmi5.register({ courseId: cmi5Course.id, learnerId });
 const { url }  = await client.cmi5.launch(reg.id, { auId: cmi5Course.aus[0].id });
@@ -476,6 +482,7 @@ Checkboxes reflect the actual state of `main`.
 - [x] Paid-lesson gating — `client.entitlements` (grant, list, check, revoke), `client.topics.outline`, `lessonId` on attempt start + `isLessonLocked`, `useTopicOutline` / `useEntitlements`
 - [x] Exams — `client.exams` (chapter quizzes and final exams, or SCORM package exams via `courseId`; create, get, update, delete, submit, attempts), `isExamLocked` / `isExamAttemptLimitReached`, `useExam` / `useExamAttempts`
 - [x] Topic completion — `client.topics.progress`, `client.certificates.forTopic` / `issueForTopic`, `lesson/chapter/topic.completed` event types, `useTopicProgress` / `useTopicCertificate`
+- [x] SCORM dispatch — `client.dispatches` (create, list, get, update / rotate key, revoke, download, launch), `isDispatchInactive`, `dispatch.*` event types
 
 ---
 
