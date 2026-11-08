@@ -1583,6 +1583,7 @@ export interface paths {
             parameters: {
                 query?: {
                     lessonId?: string;
+                    groupId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -1607,7 +1608,9 @@ export interface paths {
         put?: never;
         /**
          * Dispatch a lesson to an external LMS
-         * @description Creates the dispatch with a new key. Emits `dispatch.created`.
+         * @description Creates the dispatch with a new key. Emits `dispatch.created`. Either
+         *     `lessonId` or `groupId` is required; a dispatch in a group is of the
+         *     group's lesson.
          */
         post: {
             parameters: {
@@ -1619,7 +1622,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        lessonId: string;
+                        lessonId?: string;
+                        groupId?: string;
                         /** @description Hostnames, matched case-insensitively along with their subdomains. */
                         allowedDomains?: string[];
                         maxRegistrations?: number | null;
@@ -1909,6 +1913,184 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/dispatch-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List dispatch groups, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    lessonId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The tenant's dispatch groups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["DispatchGroup"][];
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /**
+         * Create a group for dispatching a lesson to many portals
+         * @description Add dispatches to it with `POST /dispatches` and `groupId`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        lessonId: string;
+                        name: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description The new group */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DispatchGroup"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dispatch-groups/{groupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: components["parameters"]["DispatchGroupId"];
+            };
+            cookie?: never;
+        };
+        /** Get a dispatch group */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    groupId: components["parameters"]["DispatchGroupId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The group */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DispatchGroup"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /**
+         * Revoke every dispatch in a group
+         * @description Revokes each dispatch that isn't revoked yet, emitting
+         *     `dispatch.revoked` for each. The group is kept, and new dispatches can
+         *     still be added to it.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    groupId: components["parameters"]["DispatchGroupId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The group */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DispatchGroup"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        /**
+         * Rename a group, or enable, disable or re-key all its dispatches
+         * @description `enabled` and `rotateKeys: true` apply to every dispatch in the group
+         *     that isn't revoked; re-keyed packages must be downloaded again.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    groupId: components["parameters"]["DispatchGroupId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        name?: string;
+                        enabled?: boolean;
+                        rotateKeys?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description The updated group */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DispatchGroup"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                404: components["responses"]["NotFound"];
+            };
+        };
         trace?: never;
     };
     "/exams": {
@@ -2755,6 +2937,88 @@ export interface paths {
                         "application/json": components["schemas"]["LearnerAnalytics"];
                     };
                 };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/dispatches/{dispatchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispatchId: components["parameters"]["DispatchId"];
+            };
+            cookie?: never;
+        };
+        /** Users, completion and certificates for one dispatch (one portal) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    dispatchId: components["parameters"]["DispatchId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dispatch analytics */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DispatchAnalytics"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/dispatch-groups/{groupId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: components["parameters"]["DispatchGroupId"];
+            };
+            cookie?: never;
+        };
+        /** Totals and a per-portal leaderboard across a dispatch group */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    groupId: components["parameters"]["DispatchGroupId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Dispatch group analytics */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DispatchGroupAnalytics"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
             };
         };
         put?: never;
@@ -6560,6 +6824,7 @@ export interface components {
         Dispatch: {
             id: string;
             lessonId: string;
+            groupId: string | null;
             /** @description Embedded in the downloaded package; launches must present it. */
             key: string;
             status: components["schemas"]["DispatchStatus"];
@@ -6578,6 +6843,52 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        DispatchGroup: {
+            id: string;
+            lessonId: string;
+            name: string;
+            /** @description Dispatches in the group, revoked ones included. */
+            dispatches: number;
+            /** @description Dispatches in the group that can currently be launched. */
+            active: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        DispatchMetrics: {
+            dispatchId: string;
+            /** @description The hostname most launches came from; `null` until a launch reports one. */
+            portal: string | null;
+            /** @description Distinct learners who launched through the dispatch. */
+            users: number;
+            /**
+             * @description Mean of each learner's best attempt: 100 once completed, else
+             *     `cmi.progress_measure` as a percentage (0 when not reported). One
+             *     decimal place.
+             */
+            avgCompletionPct: number;
+            /** @description Learners holding a certificate that isn't revoked. */
+            certificatesIssued: number;
+        };
+        DispatchAnalytics: components["schemas"]["DispatchMetrics"] & {
+            lessonId: string;
+            groupId: string | null;
+        };
+        DispatchGroupAnalytics: {
+            groupId: string;
+            lessonId: string;
+            totals: {
+                /** @description Dispatches in the group. */
+                portals: number;
+                users: number;
+                /** @description Mean over every learner of every portal, not of the per-portal means. */
+                avgCompletionPct: number;
+                certificatesIssued: number;
+            };
+            /** @description One entry per dispatch, most users first. */
+            portals: components["schemas"]["DispatchMetrics"][];
         };
         DispatchLaunch: {
             attemptId: string;
@@ -6927,7 +7238,7 @@ export interface components {
             locations: components["schemas"]["HeatmapLocation"][];
         };
         /** @enum {string} */
-        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "certificate.reissued" | "lesson.completed" | "chapter.completed" | "topic.completed" | "entitlement.granted" | "entitlement.revoked" | "exam.passed" | "exam.failed" | "dispatch.created" | "dispatch.launched" | "dispatch.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
+        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "certificate.reissued" | "lesson.completed" | "chapter.completed" | "topic.completed" | "entitlement.granted" | "entitlement.revoked" | "exam.passed" | "exam.failed" | "dispatch.created" | "dispatch.launched" | "dispatch.completed" | "dispatch.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
         WebhookEndpoint: {
             id: string;
             /** Format: uri */
@@ -7486,6 +7797,7 @@ export interface components {
         ExamId: string;
         AttemptId: string;
         DispatchId: string;
+        DispatchGroupId: string;
         Limit: number;
         /** @description `1` to download (`Content-Disposition: attachment`) instead of viewing inline. */
         CertificateDownload: "1" | "true";
