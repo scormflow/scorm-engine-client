@@ -268,13 +268,20 @@ export type {
 } from './exams.js';
 export { DispatchesClient, isDispatchInactive } from './dispatches.js';
 export type {
+  CreateDispatchGroupRequest,
   CreateDispatchRequest,
   Dispatch,
+  DispatchAnalytics,
+  DispatchCompletedEventData,
   DispatchEventData,
+  DispatchGroup,
+  DispatchGroupAnalytics,
   DispatchLaunch,
   DispatchLaunchedEventData,
   DispatchLaunchRequest,
+  DispatchMetrics,
   DispatchStatus,
+  UpdateDispatchGroupRequest,
   UpdateDispatchRequest,
 } from './dispatches.js';
 export { ReplayClient, ReplayRecorder, REPLAY_EVENT_TYPES, isReplayCaptureDisabled } from './replay.js';

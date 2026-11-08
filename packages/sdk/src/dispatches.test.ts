@@ -16,6 +16,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 const DISPATCH: Dispatch = {
   id: 'd_1',
   lessonId: 'lesson_1',
+  groupId: null,
   key: 'dk_abc',
   status: 'active',
   enabled: true,
@@ -64,10 +65,54 @@ describe('DispatchesClient', () => {
     expect(body(calls[4]!.init)).toEqual({ enabled: false, rotateKey: true });
   });
 
-  it('never retries a create, so a flaky engine cannot make two dispatches', async () => {
+  it('never retries a create, so a flaky engine cannot make two dispatches or groups', async () => {
     const { client, fetch } = setup(() => jsonResponse({ code: 'unavailable', message: 'x' }, 503), 3);
     await expect(client.create({ lessonId: 'lesson_1' })).rejects.toBeInstanceOf(ScormHttpError);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    await expect(client.createGroup({ lessonId: 'lesson_1', name: 'Fleet' })).rejects.toBeInstanceOf(ScormHttpError);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('manages dispatch groups and adds dispatches to them', async () => {
+    const { client, calls } = setup();
+    await client.createGroup({ lessonId: 'lesson_1', name: 'Fleet' });
+    await client.create({ groupId: 'g_1' });
+    await client.list({ groupId: 'g_1' });
+    await client.listGroups({ lessonId: 'lesson_1' });
+    await client.getGroup('g/1');
+    await client.updateGroup('g_1', { enabled: false, rotateKeys: true });
+    await client.revokeGroup('g_1');
+
+    expect(calls.map((c) => `${c.init.method} ${c.url.slice(BASE.length)}`)).toEqual([
+      'POST /dispatch-groups',
+      'POST /dispatches',
+      'GET /dispatches?groupId=g_1',
+      'GET /dispatch-groups?lessonId=lesson_1',
+      'GET /dispatch-groups/g%2F1',
+      'PATCH /dispatch-groups/g_1',
+      'DELETE /dispatch-groups/g_1',
+    ]);
+    expect(body(calls[0]!.init)).toEqual({ lessonId: 'lesson_1', name: 'Fleet' });
+    expect(body(calls[1]!.init)).toEqual({ groupId: 'g_1' });
+    expect(body(calls[5]!.init)).toEqual({ enabled: false, rotateKeys: true });
+  });
+
+  it('reads per-portal and group analytics', async () => {
+    const portal = { dispatchId: 'd_1', portal: 'lms.acme.com', users: 2, avgCompletionPct: 75, certificatesIssued: 1 };
+    const fleet = {
+      groupId: 'g_1',
+      lessonId: 'lesson_1',
+      totals: { portals: 1, users: 2, avgCompletionPct: 75, certificatesIssued: 1 },
+      portals: [portal],
+    };
+    const { client, calls } = setup((url) =>
+      jsonResponse(url.includes('dispatch-groups') ? fleet : { ...portal, lessonId: 'lesson_1', groupId: 'g_1' }),
+    );
+    expect(await client.analytics('d_1')).toEqual({ ...portal, lessonId: 'lesson_1', groupId: 'g_1' });
+    expect(await client.groupAnalytics('g_1')).toEqual(fleet);
+    expect(calls.map((c) => c.url.slice(BASE.length))).toEqual([
+      '/analytics/dispatches/d_1',
+      '/analytics/dispatch-groups/g_1',
+    ]);
   });
 
   it('downloads the package as a zip Blob', async () => {

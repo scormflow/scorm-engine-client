@@ -39,6 +39,7 @@ export type WebhookEventType =
   | 'exam.failed'
   | 'dispatch.created'
   | 'dispatch.launched'
+  | 'dispatch.completed'
   | 'dispatch.revoked'
   | 'cmi5.session.terminated'
   | 'cmi5.session.abandoned'
