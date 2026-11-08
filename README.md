@@ -338,6 +338,13 @@ const zip      = await client.dispatches.download(dispatch.id);                 
 await client.dispatches.update(dispatch.id, { enabled: false });                 // or { rotateKey: true }, revoke(id)
 // isDispatchInactive(err) → 403 dispatch_inactive on launch and on the attempt's runtime calls
 
+// One lesson to many portals: a group, one dispatch per portal, roll-up analytics
+const fleet    = await client.dispatches.createGroup({ lessonId: lesson.id, name: 'Partner portals' });
+const globex   = await client.dispatches.create({ groupId: fleet.id, allowedDomains: ['lms.globex.com'] });
+await client.dispatches.updateGroup(fleet.id, { rotateKeys: true });             // or { enabled: false }, revokeGroup(id)
+const portal   = await client.dispatches.analytics(globex.id);                    // { users, avgCompletionPct, certificatesIssued }
+const board    = await client.dispatches.groupAnalytics(fleet.id);                // { totals, portals: busiest first }
+
 // cmi5 — the engine is the LMS; the AU talks to its LRS directly
 const reg      = await client.cmi5.register({ courseId: cmi5Course.id, learnerId });
 const { url }  = await client.cmi5.launch(reg.id, { auId: cmi5Course.aus[0].id });
@@ -483,6 +490,7 @@ Checkboxes reflect the actual state of `main`.
 - [x] Exams — `client.exams` (chapter quizzes and final exams, or SCORM package exams via `courseId`; create, get, update, delete, submit, attempts), `isExamLocked` / `isExamAttemptLimitReached`, `useExam` / `useExamAttempts`
 - [x] Topic completion — `client.topics.progress`, `client.certificates.forTopic` / `issueForTopic`, `lesson/chapter/topic.completed` event types, `useTopicProgress` / `useTopicCertificate`
 - [x] SCORM dispatch — `client.dispatches` (create, list, get, update / rotate key, revoke, download, launch), `isDispatchInactive`, `dispatch.*` event types
+- [x] Dispatch groups and analytics — `client.dispatches.createGroup` / `listGroups` / `getGroup` / `updateGroup` / `revokeGroup`, `analytics`, `groupAnalytics`, `dispatch.completed`
 
 ---
 
