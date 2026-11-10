@@ -230,7 +230,9 @@ const event = await constructWebhookEvent<XapiStatementStoredEventData>(raw, hea
 if (event.type === 'xapi.statement.stored') await index(event.data.statement);
 ```
 
-`certificate.issued` / `certificate.revoked` carry `CertificateEventData`.
+`certificate.issued` / `certificate.revoked` carry `CertificateEventData`; on
+`certificate.issued`, `dispatchId` and `portal` say which dispatch (and external
+portal) the learner earned it through, or are null for native learners.
 
 ## Certificates
 

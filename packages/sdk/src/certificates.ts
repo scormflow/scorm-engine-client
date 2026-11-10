@@ -96,6 +96,10 @@ export interface CertificateEventData {
   revokedReason: string | null;
   /** `certificate.reissued` only: the serial that no longer verifies. */
   previousSerial?: string;
+  /** `certificate.issued` only: the dispatch the learner came in through, else null. */
+  dispatchId?: string | null;
+  /** `certificate.issued` only: that dispatch's portal hostname, else null. */
+  portal?: string | null;
 }
 
 export interface CertificatePdfUrlOptions {

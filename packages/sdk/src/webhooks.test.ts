@@ -1,6 +1,7 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { CertificateEventData } from './certificates.js';
 import { ScormClient } from './client.js';
 import type { FetchLike } from './http/http-client.js';
 import {
@@ -73,6 +74,35 @@ describe('constructWebhookEvent', () => {
     );
     expect(event.type).toBe('xapi.statement.stored');
     expect(event.data.statement.id).toBe('s-1');
+  });
+
+  it('types the dispatch and portal of a certificate.issued event', async () => {
+    const body = JSON.stringify({
+      id: 'evt_3',
+      type: 'certificate.issued',
+      createdAt: '2026-10-05T12:00:00Z',
+      data: {
+        certificateId: 'c-1',
+        serial: 'ABCD-EFGH-JKLM',
+        attemptId: null,
+        courseId: null,
+        topicId: 't-1',
+        learnerId: 'l-1',
+        learnerName: 'Ada',
+        courseTitle: 'Onboarding',
+        scorePercent: null,
+        completedAt: '2026-10-05T12:00:00Z',
+        issuedAt: '2026-10-05T12:00:00Z',
+        revokedAt: null,
+        revokedReason: null,
+        dispatchId: 'd-1',
+        portal: 'acme.lms.example',
+      },
+    });
+    const event = await constructWebhookEvent<CertificateEventData>(body, engineSignature(SECRET, body), SECRET, {
+      now: NOW,
+    });
+    expect([event.data.dispatchId, event.data.portal]).toEqual(['d-1', 'acme.lms.example']);
   });
 
   it('throws WebhookSignatureError otherwise', async () => {
