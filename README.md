@@ -345,6 +345,9 @@ await client.dispatches.updateGroup(fleet.id, { rotateKeys: true });            
 const portal   = await client.dispatches.analytics(globex.id);                    // { users, avgCompletionPct, certificatesIssued }
 const board    = await client.dispatches.groupAnalytics(fleet.id);                // { totals, portals: busiest first }
 
+// A whole topic: one SCO per lesson; its launches send the lessonId (409 mixed_scorm_versions on download if versions differ)
+const course   = await client.dispatches.create({ topicId: topic.id });
+
 // cmi5 — the engine is the LMS; the AU talks to its LRS directly
 const reg      = await client.cmi5.register({ courseId: cmi5Course.id, learnerId });
 const { url }  = await client.cmi5.launch(reg.id, { auId: cmi5Course.aus[0].id });
@@ -491,6 +494,7 @@ Checkboxes reflect the actual state of `main`.
 - [x] Topic completion — `client.topics.progress`, `client.certificates.forTopic` / `issueForTopic`, `lesson/chapter/topic.completed` event types, `useTopicProgress` / `useTopicCertificate`
 - [x] SCORM dispatch — `client.dispatches` (create, list, get, update / rotate key, revoke, download, launch), `isDispatchInactive`, `dispatch.*` event types
 - [x] Dispatch groups and analytics — `client.dispatches.createGroup` / `listGroups` / `getGroup` / `updateGroup` / `revokeGroup`, `analytics`, `groupAnalytics`, `dispatch.completed`
+- [x] Topic dispatch — `client.dispatches.create({ topicId })`, `list({ topicId })`, `launch(id, { lessonId })`
 
 ---
 
