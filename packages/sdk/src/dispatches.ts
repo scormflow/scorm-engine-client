@@ -1,6 +1,6 @@
 /**
  * SCORM dispatch against the engine's `/dispatches` REST surface: re-export a
- * lesson as a thin SCORM package for a third-party LMS. The package holds no
+ * lesson, or a whole topic, as a thin SCORM package for a third-party LMS. The package holds no
  * content; its loader launches back into the engine with the dispatch key, so
  * every attempt is tracked here and stops when the dispatch is disabled,
  * expires or is revoked. All calls but `launch` need the API key.
@@ -14,7 +14,9 @@ export type DispatchStatus = 'active' | 'disabled' | 'expired' | 'revoked';
 
 export interface Dispatch {
   id: string;
-  lessonId: string;
+  /** Exactly one of `lessonId` and `topicId` is set. */
+  lessonId: string | null;
+  topicId: string | null;
   groupId: string | null;
   /** Embedded in the downloaded package; launches must present it. */
   key: string;
@@ -32,10 +34,14 @@ export interface Dispatch {
   updatedAt: string;
 }
 
-/** Send `lessonId`, `groupId` or both; a dispatch in a group is of the group's lesson. */
+/**
+ * Send `lessonId`, `groupId` or both (a dispatch in a group is of the group's
+ * lesson), or `topicId` alone to dispatch every lesson of a topic.
+ */
 export interface CreateDispatchRequest {
   lessonId?: string;
   groupId?: string;
+  topicId?: string;
   allowedDomains?: string[];
   maxRegistrations?: number | null;
   /** Must be in the future; omit or `null` for no expiry. */
@@ -56,6 +62,8 @@ export interface DispatchLaunchRequest {
   /** The learner's id in the external LMS. */
   learnerId: string;
   learnerName?: string;
+  /** The lesson to launch; required for a topic dispatch, ignored otherwise. */
+  lessonId?: string;
 }
 
 export interface DispatchLaunch {
@@ -101,7 +109,10 @@ export interface DispatchMetrics {
   portal: string | null;
   /** Distinct learners who launched through the dispatch. */
   users: number;
-  /** Mean of each learner's best attempt: 100 once completed, else `progress_measure` (0–100, one decimal). */
+  /**
+   * Mean of each learner's best attempt: 100 once completed, else `progress_measure` (0–100, one decimal).
+   * In a topic dispatch a learner's best attempts are averaged over the topic's courses.
+   */
   avgCompletionPct: number;
   /** Learners holding a certificate that isn't revoked. */
   certificatesIssued: number;
@@ -109,7 +120,8 @@ export interface DispatchMetrics {
 
 /** What `GET /analytics/dispatches/:id` returns. */
 export interface DispatchAnalytics extends DispatchMetrics {
-  lessonId: string;
+  lessonId: string | null;
+  topicId: string | null;
   groupId: string | null;
 }
 
@@ -126,11 +138,15 @@ export interface DispatchGroupAnalytics {
 /** `data` of the `dispatch.created` and `dispatch.revoked` webhook events. */
 export interface DispatchEventData {
   dispatchId: string;
-  lessonId: string;
+  /** Exactly one of `lessonId` and `topicId` is set. */
+  lessonId: string | null;
+  topicId: string | null;
 }
 
 /** `data` of the `dispatch.launched` webhook event. */
 export interface DispatchLaunchedEventData extends DispatchEventData {
+  /** The lesson launched, also for a topic dispatch. */
+  lessonId: string;
   attemptId: string;
   /** The learner's id in the external LMS. */
   learnerId: string;
@@ -176,7 +192,10 @@ export class DispatchesClient {
   }
 
   /** The tenant's dispatches, newest first. */
-  list(query: { lessonId?: string; groupId?: string } = {}, options?: Signal): Promise<{ data: Dispatch[] }> {
+  list(
+    query: { lessonId?: string; topicId?: string; groupId?: string } = {},
+    options?: Signal,
+  ): Promise<{ data: Dispatch[] }> {
     return this.http.get<{ data: Dispatch[] }>('dispatches', { query: { ...query }, ...sig(options) });
   }
 

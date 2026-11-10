@@ -16,6 +16,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 const DISPATCH: Dispatch = {
   id: 'd_1',
   lessonId: 'lesson_1',
+  topicId: null,
   groupId: null,
   key: 'dk_abc',
   status: 'active',
@@ -105,14 +106,27 @@ describe('DispatchesClient', () => {
       portals: [portal],
     };
     const { client, calls } = setup((url) =>
-      jsonResponse(url.includes('dispatch-groups') ? fleet : { ...portal, lessonId: 'lesson_1', groupId: 'g_1' }),
+      jsonResponse(url.includes('dispatch-groups') ? fleet : { ...portal, lessonId: 'lesson_1', topicId: null, groupId: 'g_1' }),
     );
-    expect(await client.analytics('d_1')).toEqual({ ...portal, lessonId: 'lesson_1', groupId: 'g_1' });
+    expect(await client.analytics('d_1')).toEqual({ ...portal, lessonId: 'lesson_1', topicId: null, groupId: 'g_1' });
     expect(await client.groupAnalytics('g_1')).toEqual(fleet);
     expect(calls.map((c) => c.url.slice(BASE.length))).toEqual([
       '/analytics/dispatches/d_1',
       '/analytics/dispatch-groups/g_1',
     ]);
+  });
+
+  it('dispatches a topic and launches one of its lessons', async () => {
+    const topicDispatch = { ...DISPATCH, lessonId: null, topicId: 'topic_1' };
+    const launched = { attemptId: 'att_2', resumed: false, version: 'SCORM_1_2', token: 't', expiresAt: 'x', playUrl: 'p' };
+    const { client, calls } = setup((url) => jsonResponse(url.endsWith('/launch') ? launched : topicDispatch, 201));
+
+    expect(await client.create({ topicId: 'topic_1' })).toEqual(topicDispatch);
+    await client.list({ topicId: 'topic_1' });
+    await client.launch('d_1', { key: 'dk_abc', learnerId: 'u-1', lessonId: 'lesson_2' });
+    expect(body(calls[0]!.init)).toEqual({ topicId: 'topic_1' });
+    expect(calls[1]!.url).toBe(`${BASE}/dispatches?topicId=topic_1`);
+    expect(body(calls[2]!.init)).toEqual({ key: 'dk_abc', learnerId: 'u-1', lessonId: 'lesson_2' });
   });
 
   it('downloads the package as a zip Blob', async () => {
