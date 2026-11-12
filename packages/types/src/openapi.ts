@@ -1611,8 +1611,8 @@ export interface paths {
          * Dispatch a lesson or a topic to an external LMS
          * @description Creates the dispatch with a new key. Emits `dispatch.created`. One of
          *     `lessonId`, `groupId` or `topicId` is required; a dispatch in a group
-         *     is of the group's lesson, and a topic dispatch takes neither of the
-         *     others.
+         *     is of the group's lesson or topic, and a topic dispatch takes no
+         *     `lessonId`.
          */
         post: {
             parameters: {
@@ -1938,6 +1938,7 @@ export interface paths {
             parameters: {
                 query?: {
                     lessonId?: string;
+                    topicId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -1961,8 +1962,9 @@ export interface paths {
         };
         put?: never;
         /**
-         * Create a group for dispatching a lesson to many portals
-         * @description Add dispatches to it with `POST /dispatches` and `groupId`.
+         * Create a group for dispatching a lesson or a topic to many portals
+         * @description Exactly one of `lessonId` and `topicId` is required. Add dispatches to
+         *     it with `POST /dispatches` and `groupId`.
          */
         post: {
             parameters: {
@@ -1974,7 +1976,8 @@ export interface paths {
             requestBody: {
                 content: {
                     "application/json": {
-                        lessonId: string;
+                        lessonId?: string;
+                        topicId?: string;
                         name: string;
                     };
                 };
@@ -6859,7 +6862,9 @@ export interface components {
         };
         DispatchGroup: {
             id: string;
-            lessonId: string;
+            /** @description Exactly one of `lessonId` and `topicId` is set. */
+            lessonId: string | null;
+            topicId: string | null;
             name: string;
             /** @description Dispatches in the group, revoked ones included. */
             dispatches: number;
@@ -6893,7 +6898,8 @@ export interface components {
         };
         DispatchGroupAnalytics: {
             groupId: string;
-            lessonId: string;
+            lessonId: string | null;
+            topicId: string | null;
             totals: {
                 /** @description Dispatches in the group. */
                 portals: number;
