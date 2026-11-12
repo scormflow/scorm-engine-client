@@ -338,7 +338,7 @@ const zip      = await client.dispatches.download(dispatch.id);                 
 await client.dispatches.update(dispatch.id, { enabled: false });                 // or { rotateKey: true }, revoke(id)
 // isDispatchInactive(err) → 403 dispatch_inactive on launch and on the attempt's runtime calls
 
-// One lesson to many portals: a group, one dispatch per portal, roll-up analytics
+// One lesson (or topic: { topicId }) to many portals: a group, one dispatch per portal, roll-up analytics
 const fleet    = await client.dispatches.createGroup({ lessonId: lesson.id, name: 'Partner portals' });
 const globex   = await client.dispatches.create({ groupId: fleet.id, allowedDomains: ['lms.globex.com'] });
 await client.dispatches.updateGroup(fleet.id, { rotateKeys: true });             // or { enabled: false }, revokeGroup(id)
@@ -495,6 +495,7 @@ Checkboxes reflect the actual state of `main`.
 - [x] SCORM dispatch — `client.dispatches` (create, list, get, update / rotate key, revoke, download, launch), `isDispatchInactive`, `dispatch.*` event types
 - [x] Dispatch groups and analytics — `client.dispatches.createGroup` / `listGroups` / `getGroup` / `updateGroup` / `revokeGroup`, `analytics`, `groupAnalytics`, `dispatch.completed`
 - [x] Topic dispatch — `client.dispatches.create({ topicId })`, `list({ topicId })`, `launch(id, { lessonId })`
+- [x] Topic dispatch groups — `client.dispatches.createGroup({ topicId, name })`, `listGroups({ topicId })`
 
 ---
 

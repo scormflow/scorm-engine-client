@@ -35,8 +35,8 @@ export interface Dispatch {
 }
 
 /**
- * Send `lessonId`, `groupId` or both (a dispatch in a group is of the group's
- * lesson), or `topicId` alone to dispatch every lesson of a topic.
+ * Send `lessonId` or `topicId` (a topic dispatch has one SCO per lesson),
+ * `groupId`, or both: a dispatch in a group is of the group's lesson or topic.
  */
 export interface CreateDispatchRequest {
   lessonId?: string;
@@ -77,10 +77,12 @@ export interface DispatchLaunch {
   playUrl: string;
 }
 
-/** The dispatches of one lesson to many portals, governed and reported on together. */
+/** The dispatches of one lesson, or one topic, to many portals, governed and reported on together. */
 export interface DispatchGroup {
   id: string;
-  lessonId: string;
+  /** Exactly one of `lessonId` and `topicId` is set. */
+  lessonId: string | null;
+  topicId: string | null;
   name: string;
   /** Dispatches in the group, revoked ones included. */
   dispatches: number;
@@ -90,10 +92,9 @@ export interface DispatchGroup {
   updatedAt: string;
 }
 
-export interface CreateDispatchGroupRequest {
-  lessonId: string;
-  name: string;
-}
+export type CreateDispatchGroupRequest =
+  | { lessonId: string; topicId?: never; name: string }
+  | { topicId: string; lessonId?: never; name: string };
 
 /** `enabled` and `rotateKeys` apply to every dispatch in the group that isn't revoked. */
 export interface UpdateDispatchGroupRequest {
@@ -128,7 +129,8 @@ export interface DispatchAnalytics extends DispatchMetrics {
 /** What `GET /analytics/dispatch-groups/:id` returns. */
 export interface DispatchGroupAnalytics {
   groupId: string;
-  lessonId: string;
+  lessonId: string | null;
+  topicId: string | null;
   /** `avgCompletionPct` is over every learner of every portal, not the mean of the portal means. */
   totals: { portals: number; users: number; avgCompletionPct: number; certificatesIssued: number };
   /** One entry per dispatch, most users first. */
@@ -246,7 +248,7 @@ export class DispatchesClient {
   }
 
   /** The tenant's dispatch groups, newest first. */
-  listGroups(query: { lessonId?: string } = {}, options?: Signal): Promise<{ data: DispatchGroup[] }> {
+  listGroups(query: { lessonId?: string; topicId?: string } = {}, options?: Signal): Promise<{ data: DispatchGroup[] }> {
     return this.http.get<{ data: DispatchGroup[] }>('dispatch-groups', { query: { ...query }, ...sig(options) });
   }
 

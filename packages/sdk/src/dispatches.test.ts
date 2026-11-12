@@ -102,6 +102,7 @@ describe('DispatchesClient', () => {
     const fleet = {
       groupId: 'g_1',
       lessonId: 'lesson_1',
+      topicId: null,
       totals: { portals: 1, users: 2, avgCompletionPct: 75, certificatesIssued: 1 },
       portals: [portal],
     };
@@ -127,6 +128,18 @@ describe('DispatchesClient', () => {
     expect(body(calls[0]!.init)).toEqual({ topicId: 'topic_1' });
     expect(calls[1]!.url).toBe(`${BASE}/dispatches?topicId=topic_1`);
     expect(body(calls[2]!.init)).toEqual({ key: 'dk_abc', learnerId: 'u-1', lessonId: 'lesson_2' });
+  });
+
+  it('groups the dispatches of a topic', async () => {
+    const group = { id: 'g_2', lessonId: null, topicId: 'topic_1', name: 'Fleet', dispatches: 0, active: 0, createdAt: 'x', updatedAt: 'x' };
+    const { client, calls } = setup(() => jsonResponse(group, 201));
+
+    expect(await client.createGroup({ topicId: 'topic_1', name: 'Fleet' })).toEqual(group);
+    await client.create({ groupId: 'g_2', topicId: 'topic_1' });
+    await client.listGroups({ topicId: 'topic_1' });
+    expect(body(calls[0]!.init)).toEqual({ topicId: 'topic_1', name: 'Fleet' });
+    expect(body(calls[1]!.init)).toEqual({ groupId: 'g_2', topicId: 'topic_1' });
+    expect(calls[2]!.url).toBe(`${BASE}/dispatch-groups?topicId=topic_1`);
   });
 
   it('downloads the package as a zip Blob', async () => {
