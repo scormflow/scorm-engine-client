@@ -1583,6 +1583,7 @@ export interface paths {
             parameters: {
                 query?: {
                     lessonId?: string;
+                    chapterId?: string;
                     topicId?: string;
                     groupId?: string;
                 };
@@ -1608,11 +1609,11 @@ export interface paths {
         };
         put?: never;
         /**
-         * Dispatch a lesson or a topic to an external LMS
+         * Dispatch a lesson, a chapter or a topic to an external LMS
          * @description Creates the dispatch with a new key. Emits `dispatch.created`. One of
-         *     `lessonId`, `groupId` or `topicId` is required; a dispatch in a group
-         *     is of the group's lesson or topic, and a topic dispatch takes no
-         *     `lessonId`.
+         *     `lessonId`, `groupId`, `chapterId` or `topicId` is required; a dispatch
+         *     in a group is of the group's lesson or topic, a topic dispatch takes no
+         *     `lessonId`, and a chapter dispatch takes no other target or group.
          */
         post: {
             parameters: {
@@ -1626,6 +1627,7 @@ export interface paths {
                     "application/json": {
                         lessonId?: string;
                         groupId?: string;
+                        chapterId?: string;
                         topicId?: string;
                         /** @description Hostnames, matched case-insensitively along with their subdomains. */
                         allowedDomains?: string[];
@@ -1811,9 +1813,10 @@ export interface paths {
                 };
                 404: components["responses"]["NotFound"];
                 /**
-                 * @description The dispatch is revoked (`dispatch_revoked`), or a topic dispatch's
-                 *     topic has no lessons (`topic_empty`) or lessons of different SCORM
-                 *     versions (`mixed_scorm_versions`, `details: { versions }`).
+                 * @description The dispatch is revoked (`dispatch_revoked`), or a topic or chapter
+                 *     dispatch's topic or chapter has no lessons (`topic_empty`,
+                 *     `chapter_empty`) or lessons of different SCORM versions
+                 *     (`mixed_scorm_versions`, `details: { versions }`).
                  */
                 409: {
                     headers: {
@@ -1848,8 +1851,9 @@ export interface paths {
          * Launch a dispatched lesson for a learner of the external LMS
          * @description Called by the downloaded package; authenticated by the dispatch key.
          *     Starts an attempt, or resumes the learner's open one, on the lesson's
-         *     course. A topic dispatch launches the lesson named by `lessonId`, which
-         *     must be in the topic (`404 lesson_not_found` otherwise). The portal is
+         *     course. A topic or chapter dispatch launches the lesson named by
+         *     `lessonId`, which must be in the topic or chapter (`404
+         *     lesson_not_found` otherwise). The portal is
          *     the hostname of the request's `Origin` (or else `Referer`). Emits
          *     `dispatch.launched`.
          */
@@ -1869,7 +1873,7 @@ export interface paths {
                         /** @description The learner's id in the external LMS. */
                         learnerId: string;
                         learnerName?: string;
-                        /** @description Required for a topic dispatch; ignored for a lesson dispatch. */
+                        /** @description Required for a topic or chapter dispatch; ignored for a lesson dispatch. */
                         lessonId?: string;
                     };
                 };
@@ -6837,8 +6841,9 @@ export interface components {
         DispatchStatus: "active" | "disabled" | "expired" | "revoked";
         Dispatch: {
             id: string;
-            /** @description Exactly one of `lessonId` and `topicId` is set. */
+            /** @description Exactly one of `lessonId`, `chapterId` and `topicId` is set. */
             lessonId: string | null;
+            chapterId: string | null;
             topicId: string | null;
             groupId: string | null;
             /** @description Embedded in the downloaded package; launches must present it. */
@@ -6884,8 +6889,8 @@ export interface components {
             /**
              * @description Mean of each learner's best attempt: 100 once completed, else
              *     `cmi.progress_measure` as a percentage (0 when not reported). In a
-             *     topic dispatch a learner's best attempts are averaged over the
-             *     topic's courses. One decimal place.
+             *     topic or chapter dispatch a learner's best attempts are averaged
+             *     over its courses. One decimal place.
              */
             avgCompletionPct: number;
             /** @description Learners holding a certificate that isn't revoked. */
@@ -6893,6 +6898,7 @@ export interface components {
         };
         DispatchAnalytics: components["schemas"]["DispatchMetrics"] & {
             lessonId: string | null;
+            chapterId: string | null;
             topicId: string | null;
             groupId: string | null;
         };
