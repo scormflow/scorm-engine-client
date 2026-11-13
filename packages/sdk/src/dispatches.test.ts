@@ -16,6 +16,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 const DISPATCH: Dispatch = {
   id: 'd_1',
   lessonId: 'lesson_1',
+  chapterId: null,
   topicId: null,
   groupId: null,
   key: 'dk_abc',
@@ -99,6 +100,7 @@ describe('DispatchesClient', () => {
 
   it('reads per-portal and group analytics', async () => {
     const portal = { dispatchId: 'd_1', portal: 'lms.acme.com', users: 2, avgCompletionPct: 75, certificatesIssued: 1 };
+    const target = { lessonId: 'lesson_1', chapterId: null, topicId: null };
     const fleet = {
       groupId: 'g_1',
       lessonId: 'lesson_1',
@@ -107,9 +109,9 @@ describe('DispatchesClient', () => {
       portals: [portal],
     };
     const { client, calls } = setup((url) =>
-      jsonResponse(url.includes('dispatch-groups') ? fleet : { ...portal, lessonId: 'lesson_1', topicId: null, groupId: 'g_1' }),
+      jsonResponse(url.includes('dispatch-groups') ? fleet : { ...portal, ...target, groupId: 'g_1' }),
     );
-    expect(await client.analytics('d_1')).toEqual({ ...portal, lessonId: 'lesson_1', topicId: null, groupId: 'g_1' });
+    expect(await client.analytics('d_1')).toEqual({ ...portal, ...target, groupId: 'g_1' });
     expect(await client.groupAnalytics('g_1')).toEqual(fleet);
     expect(calls.map((c) => c.url.slice(BASE.length))).toEqual([
       '/analytics/dispatches/d_1',
@@ -127,6 +129,19 @@ describe('DispatchesClient', () => {
     await client.launch('d_1', { key: 'dk_abc', learnerId: 'u-1', lessonId: 'lesson_2' });
     expect(body(calls[0]!.init)).toEqual({ topicId: 'topic_1' });
     expect(calls[1]!.url).toBe(`${BASE}/dispatches?topicId=topic_1`);
+    expect(body(calls[2]!.init)).toEqual({ key: 'dk_abc', learnerId: 'u-1', lessonId: 'lesson_2' });
+  });
+
+  it('dispatches a chapter and launches one of its lessons', async () => {
+    const chapterDispatch = { ...DISPATCH, lessonId: null, chapterId: 'chapter_1' };
+    const launched = { attemptId: 'att_3', resumed: false, version: 'SCORM_2004_4', token: 't', expiresAt: 'x', playUrl: 'p' };
+    const { client, calls } = setup((url) => jsonResponse(url.endsWith('/launch') ? launched : chapterDispatch, 201));
+
+    expect(await client.create({ chapterId: 'chapter_1' })).toEqual(chapterDispatch);
+    await client.list({ chapterId: 'chapter_1' });
+    expect(await client.launch('d_1', { key: 'dk_abc', learnerId: 'u-1', lessonId: 'lesson_2' })).toEqual(launched);
+    expect(body(calls[0]!.init)).toEqual({ chapterId: 'chapter_1' });
+    expect(calls[1]!.url).toBe(`${BASE}/dispatches?chapterId=chapter_1`);
     expect(body(calls[2]!.init)).toEqual({ key: 'dk_abc', learnerId: 'u-1', lessonId: 'lesson_2' });
   });
 

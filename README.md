@@ -347,6 +347,7 @@ const board    = await client.dispatches.groupAnalytics(fleet.id);              
 
 // A whole topic: one SCO per lesson; its launches send the lessonId (409 mixed_scorm_versions on download if versions differ)
 const course   = await client.dispatches.create({ topicId: topic.id });
+const week1    = await client.dispatches.create({ chapterId: chapter.id });         // just one chapter; no groups
 
 // cmi5 — the engine is the LMS; the AU talks to its LRS directly
 const reg      = await client.cmi5.register({ courseId: cmi5Course.id, learnerId });
@@ -496,6 +497,7 @@ Checkboxes reflect the actual state of `main`.
 - [x] Dispatch groups and analytics — `client.dispatches.createGroup` / `listGroups` / `getGroup` / `updateGroup` / `revokeGroup`, `analytics`, `groupAnalytics`, `dispatch.completed`
 - [x] Topic dispatch — `client.dispatches.create({ topicId })`, `list({ topicId })`, `launch(id, { lessonId })`
 - [x] Topic dispatch groups — `client.dispatches.createGroup({ topicId, name })`, `listGroups({ topicId })`
+- [x] Chapter dispatch — `client.dispatches.create({ chapterId })`, `list({ chapterId })`, `chapterId` on dispatches, analytics and `dispatch.*` events
 
 ---
 
