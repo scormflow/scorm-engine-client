@@ -262,6 +262,10 @@ const { data: usage } = useAiUsage(client.ai);
 <AnalyticsDashboard courseId={courseId} days={30} />   // omit courseId for the tenant overview
 const { data: trends } = useAnalyticsTrends(client.resources, { days: 7, courseId });
 
+// Dispatch analytics (admin tooling): a dispatch group's per-portal learners, completion, certificates
+<DispatchGroupAnalyticsCard groupId={groupId} />
+const { data: dispatches, revoke } = useDispatches(client.dispatches, { topicId });
+
 // Session replay (admin tooling): play / scrub an attempt, see where a course loses learners
 <SessionReplay attemptId={attemptId} speed={20} />
 <CourseHeatmap courseId={courseId} limit={100} />
@@ -498,6 +502,7 @@ Checkboxes reflect the actual state of `main`.
 - [x] Topic dispatch — `client.dispatches.create({ topicId })`, `list({ topicId })`, `launch(id, { lessonId })`
 - [x] Topic dispatch groups — `client.dispatches.createGroup({ topicId, name })`, `listGroups({ topicId })`
 - [x] Chapter dispatch — `client.dispatches.create({ chapterId })`, `list({ chapterId })`, `chapterId` on dispatches, analytics and `dispatch.*` events
+- [x] Dispatch analytics UI — `<DispatchGroupAnalyticsCard/>` / `<DispatchGroupAnalyticsView/>`, `useDispatches` / `useDispatchAnalytics` / `useDispatchGroupAnalytics`
 
 ---
 

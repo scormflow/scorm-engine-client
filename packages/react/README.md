@@ -352,6 +352,13 @@ courseId })`, `useScoreDistribution(resources, courseId, bins)`,
 hover tooltips, a "Show table" view, and series colors from
 `--scormflow-series-1` / `--scormflow-series-2` (set both for dark mode).
 
+For SCORM dispatch, `<DispatchGroupAnalyticsCard groupId={groupId} />` shows a
+dispatch group's totals and a row per portal (learners, average completion,
+certificates); it reads `client.dispatches`. `useDispatchAnalytics(dispatches,
+dispatchId)` and `useDispatchGroupAnalytics(dispatches, groupId)` fetch the
+numbers, and `useDispatches(dispatches, { topicId })` lists dispatches with
+`create` / `update` / `revoke`.
+
 ## Session replay
 
 Admin views over the engine's replay endpoints (they need the API key):
