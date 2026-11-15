@@ -91,6 +91,8 @@ export { useEntitlements, useTopicOutline } from './use-entitlements.js';
 export type { UseEntitlementsResult } from './use-entitlements.js';
 export { useExam, useExamAttempts } from './use-exams.js';
 export type { UseExamAttemptsResult } from './use-exams.js';
+export { useDispatchAnalytics, useDispatches, useDispatchGroupAnalytics } from './use-dispatches.js';
+export type { DispatchQuery, UseDispatchesResult } from './use-dispatches.js';
 export {
   CourseVersionDiffView,
   CourseVersionHistory,
