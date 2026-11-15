@@ -1,7 +1,8 @@
 /**
  * Pre-built dashboard widgets over the analytics read models: stat tiles for
  * the tenant overview and a course, a daily trend chart and a score histogram,
- * and `<AnalyticsDashboard/>` composing them. Each widget has a presentational
+ * and `<AnalyticsDashboard/>` composing them, plus a dispatch group's
+ * per-portal breakdown. Each widget has a presentational
  * `*View` (data in, markup out) and a fetching wrapper that reads the
  * `<ScormProvider>` client. Charts are dependency-free inline SVG with a hover
  * tooltip and a table view; colors come from `--scormflow-series-1/2` so a
@@ -12,6 +13,8 @@ import type {
   AnalyticsOverview,
   AnalyticsTrends,
   CourseAnalytics,
+  DispatchesClient,
+  DispatchGroupAnalytics,
   ResourceClient,
   ScoreDistribution,
   TrendBucket,
@@ -20,6 +23,7 @@ import type {
 import { useOptionalScormClient } from './scorm-context.js';
 import { useCourseAnalytics } from './use-course.js';
 import { useAnalyticsOverview, useAnalyticsTrends, useScoreDistribution } from './use-analytics.js';
+import { useDispatchGroupAnalytics } from './use-dispatches.js';
 import type { AsyncResource } from './use-resource.js';
 
 // ---- formatting --------------------------------------------------------------
@@ -110,7 +114,7 @@ function useResources(client: ResourceClient | undefined, component: string): Re
 /** Loading / error states shared by the fetching wrappers. */
 function renderResource<T>(
   resource: AsyncResource<T>,
-  props: FetchingProps,
+  props: Omit<FetchingProps, 'client'>,
   noun: string,
   render: (data: T) => JSX.Element,
 ): JSX.Element {
@@ -565,6 +569,72 @@ export function ScoreDistributionChart({ courseId, bins, ...props }: ScoreDistri
   const resource = useScoreDistribution(useResources(props.client, 'ScoreDistributionChart'), courseId, bins);
   return renderResource(resource, props, 'the score distribution', (distribution) => (
     <ScoreDistributionView distribution={distribution} className={props.className} style={props.style} title={props.title} />
+  ));
+}
+
+// ---- dispatch groups ---------------------------------------------------------
+
+/** `avgCompletionPct` is already 0–100. */
+const formatCompletionPct = (value: number) => `${Math.round(value)}%`;
+
+export interface DispatchGroupAnalyticsViewProps extends WidgetChrome {
+  analytics: DispatchGroupAnalytics;
+}
+
+/** A dispatch group's totals and one row per portal, most users first. */
+export function DispatchGroupAnalyticsView({ analytics, className, style, title }: DispatchGroupAnalyticsViewProps): JSX.Element {
+  const { totals, portals } = analytics;
+  return (
+    <section className={className} style={{ ...panelStyle, ...style }} data-scormflow-dispatch-group-analytics={analytics.groupId}>
+      <h3 style={titleStyle}>{title ?? 'Dispatch portals'}</h3>
+      <StatRow>
+        <StatTile label="Portals" value={totals.portals} />
+        <StatTile label="Learners" value={totals.users} />
+        <StatTile label="Avg. completion" value={formatCompletionPct(totals.avgCompletionPct)} />
+        <StatTile label="Certificates" value={totals.certificatesIssued} />
+      </StatRow>
+      {portals.length === 0 ? (
+        <p style={{ ...mutedStyle, margin: '0.75rem 0 0' }}>No dispatches in this group yet.</p>
+      ) : (
+        <table style={tableStyle}>
+          <thead>
+            <tr>
+              <th style={cellStyle}>Portal</th>
+              <th style={numStyle}>Learners</th>
+              <th style={numStyle}>Avg. completion</th>
+              <th style={numStyle}>Certificates</th>
+            </tr>
+          </thead>
+          <tbody>
+            {portals.map((p) => (
+              <tr key={p.dispatchId} data-dispatch-id={p.dispatchId}>
+                <td style={cellStyle}>{p.portal ?? <span style={mutedStyle}>Not launched yet</span>}</td>
+                <td style={numStyle}>{p.users}</td>
+                <td style={numStyle}>{formatCompletionPct(p.avgCompletionPct)}</td>
+                <td style={numStyle}>{p.certificatesIssued}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+export interface DispatchGroupAnalyticsCardProps extends Omit<FetchingProps, 'client'> {
+  groupId: string;
+  /** Defaults to the `<ScormProvider>` client's `dispatches`. */
+  client?: DispatchesClient;
+}
+
+/** Fetches a dispatch group's analytics and renders a {@link DispatchGroupAnalyticsView}. */
+export function DispatchGroupAnalyticsCard({ groupId, client, ...props }: DispatchGroupAnalyticsCardProps): JSX.Element {
+  const fromContext = useOptionalScormClient();
+  const dispatches = client ?? fromContext?.dispatches;
+  if (!dispatches) throw new Error('<DispatchGroupAnalyticsCard> needs a `client` prop or a <ScormProvider>.');
+  const resource = useDispatchGroupAnalytics(dispatches, groupId);
+  return renderResource(resource, props, 'dispatch analytics', (analytics) => (
+    <DispatchGroupAnalyticsView analytics={analytics} className={props.className} style={props.style} title={props.title} />
   ));
 }
 

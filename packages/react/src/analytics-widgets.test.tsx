@@ -8,6 +8,8 @@ import {
   AnalyticsOverviewView,
   AnalyticsTrendChartView,
   CourseAnalyticsView,
+  DispatchGroupAnalyticsCard,
+  DispatchGroupAnalyticsView,
   ScoreDistributionChart,
   ScoreDistributionView,
   formatDuration,
@@ -175,17 +177,59 @@ describe('<ScoreDistributionView>', () => {
   });
 });
 
+describe('<DispatchGroupAnalyticsView>', () => {
+  it('renders totals and one row per portal, naming portals that never launched', () => {
+    const html = renderToStaticMarkup(
+      <DispatchGroupAnalyticsView
+        analytics={{
+          groupId: 'grp_1',
+          lessonId: null,
+          topicId: 'topic_1',
+          totals: { portals: 2, users: 5, avgCompletionPct: 62.4, certificatesIssued: 3 },
+          portals: [
+            { dispatchId: 'dsp_1', portal: 'lms.acme.test', users: 5, avgCompletionPct: 62.4, certificatesIssued: 3 },
+            { dispatchId: 'dsp_2', portal: null, users: 0, avgCompletionPct: 0, certificatesIssued: 0 },
+          ],
+        }}
+      />,
+    );
+    expect(html).toContain('data-scormflow-dispatch-group-analytics="grp_1"');
+    expect(html.match(/data-dispatch-id=/g)).toHaveLength(2);
+    expect(html).toContain('lms.acme.test');
+    expect(html).toContain('Not launched yet');
+    expect(html).toContain('62%');
+  });
+
+  it('shows an empty state for a group without dispatches', () => {
+    const html = renderToStaticMarkup(
+      <DispatchGroupAnalyticsView
+        analytics={{
+          groupId: 'grp_2',
+          lessonId: 'lesson_1',
+          topicId: null,
+          totals: { portals: 0, users: 0, avgCompletionPct: 0, certificatesIssued: 0 },
+          portals: [],
+        }}
+      />,
+    );
+    expect(html).toContain('No dispatches in this group yet.');
+    expect(html).not.toContain('<table');
+  });
+});
+
 describe('fetching widgets', () => {
   it('render their loading state from the provider client', () => {
     const html = renderToStaticMarkup(
       <ScormProvider client={client}>
         <AnalyticsOverviewCard />
         <ScoreDistributionChart courseId="course_1" loadingFallback="Hold on" />
+        <DispatchGroupAnalyticsCard groupId="grp_1" />
       </ScormProvider>,
     );
     expect(html).toContain('Loading the overview…');
     expect(html).toContain('Hold on');
-    expect(html.match(/aria-busy="true"/g)).toHaveLength(2);
+    expect(html).toContain('Loading dispatch analytics…');
+    expect(html.match(/aria-busy="true"/g)).toHaveLength(3);
   });
 
   it('composes a course dashboard', () => {
@@ -198,5 +242,8 @@ describe('fetching widgets', () => {
 
   it('throws a helpful error without a client', () => {
     expect(() => renderToStaticMarkup(<AnalyticsOverviewCard />)).toThrow(/needs a `client` prop or a <ScormProvider>/);
+    expect(() => renderToStaticMarkup(<DispatchGroupAnalyticsCard groupId="grp_1" />)).toThrow(
+      /needs a `client` prop or a <ScormProvider>/,
+    );
   });
 });
