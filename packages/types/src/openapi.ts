@@ -1612,8 +1612,8 @@ export interface paths {
          * Dispatch a lesson, a chapter or a topic to an external LMS
          * @description Creates the dispatch with a new key. Emits `dispatch.created`. One of
          *     `lessonId`, `groupId`, `chapterId` or `topicId` is required; a dispatch
-         *     in a group is of the group's lesson or topic, a topic dispatch takes no
-         *     `lessonId`, and a chapter dispatch takes no other target or group.
+         *     in a group is of the group's lesson, chapter or topic, and a topic or
+         *     chapter dispatch takes no other target.
          */
         post: {
             parameters: {
@@ -1942,6 +1942,7 @@ export interface paths {
             parameters: {
                 query?: {
                     lessonId?: string;
+                    chapterId?: string;
                     topicId?: string;
                 };
                 header?: never;
@@ -1966,9 +1967,9 @@ export interface paths {
         };
         put?: never;
         /**
-         * Create a group for dispatching a lesson or a topic to many portals
-         * @description Exactly one of `lessonId` and `topicId` is required. Add dispatches to
-         *     it with `POST /dispatches` and `groupId`.
+         * Create a group for dispatching a lesson, a chapter or a topic to many portals
+         * @description Exactly one of `lessonId`, `chapterId` and `topicId` is required. Add
+         *     dispatches to it with `POST /dispatches` and `groupId`.
          */
         post: {
             parameters: {
@@ -1981,6 +1982,7 @@ export interface paths {
                 content: {
                     "application/json": {
                         lessonId?: string;
+                        chapterId?: string;
                         topicId?: string;
                         name: string;
                     };
@@ -6867,8 +6869,9 @@ export interface components {
         };
         DispatchGroup: {
             id: string;
-            /** @description Exactly one of `lessonId` and `topicId` is set. */
+            /** @description Exactly one of `lessonId`, `chapterId` and `topicId` is set. */
             lessonId: string | null;
+            chapterId: string | null;
             topicId: string | null;
             name: string;
             /** @description Dispatches in the group, revoked ones included. */
@@ -6905,6 +6908,7 @@ export interface components {
         DispatchGroupAnalytics: {
             groupId: string;
             lessonId: string | null;
+            chapterId: string | null;
             topicId: string | null;
             totals: {
                 /** @description Dispatches in the group. */
