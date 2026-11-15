@@ -36,9 +36,9 @@ export interface Dispatch {
 }
 
 /**
- * Send `lessonId` or `topicId` (a topic dispatch has one SCO per lesson),
- * `groupId`, or both: a dispatch in a group is of the group's lesson or topic.
- * Or send `chapterId` alone to dispatch one chapter's lessons.
+ * Send `lessonId`, `chapterId` or `topicId` (a chapter or topic dispatch has
+ * one SCO per lesson), `groupId`, or both: a dispatch in a group is of the
+ * group's lesson, chapter or topic.
  */
 export interface CreateDispatchRequest {
   lessonId?: string;
@@ -80,11 +80,12 @@ export interface DispatchLaunch {
   playUrl: string;
 }
 
-/** The dispatches of one lesson, or one topic, to many portals, governed and reported on together. */
+/** The dispatches of one lesson, chapter or topic to many portals, governed and reported on together. */
 export interface DispatchGroup {
   id: string;
-  /** Exactly one of `lessonId` and `topicId` is set. */
+  /** Exactly one of `lessonId`, `chapterId` and `topicId` is set. */
   lessonId: string | null;
+  chapterId: string | null;
   topicId: string | null;
   name: string;
   /** Dispatches in the group, revoked ones included. */
@@ -96,8 +97,9 @@ export interface DispatchGroup {
 }
 
 export type CreateDispatchGroupRequest =
-  | { lessonId: string; topicId?: never; name: string }
-  | { topicId: string; lessonId?: never; name: string };
+  | { lessonId: string; chapterId?: never; topicId?: never; name: string }
+  | { chapterId: string; lessonId?: never; topicId?: never; name: string }
+  | { topicId: string; lessonId?: never; chapterId?: never; name: string };
 
 /** `enabled` and `rotateKeys` apply to every dispatch in the group that isn't revoked. */
 export interface UpdateDispatchGroupRequest {
@@ -134,6 +136,7 @@ export interface DispatchAnalytics extends DispatchMetrics {
 export interface DispatchGroupAnalytics {
   groupId: string;
   lessonId: string | null;
+  chapterId: string | null;
   topicId: string | null;
   /** `avgCompletionPct` is over every learner of every portal, not the mean of the portal means. */
   totals: { portals: number; users: number; avgCompletionPct: number; certificatesIssued: number };
@@ -253,7 +256,10 @@ export class DispatchesClient {
   }
 
   /** The tenant's dispatch groups, newest first. */
-  listGroups(query: { lessonId?: string; topicId?: string } = {}, options?: Signal): Promise<{ data: DispatchGroup[] }> {
+  listGroups(
+    query: { lessonId?: string; chapterId?: string; topicId?: string } = {},
+    options?: Signal,
+  ): Promise<{ data: DispatchGroup[] }> {
     return this.http.get<{ data: DispatchGroup[] }>('dispatch-groups', { query: { ...query }, ...sig(options) });
   }
 

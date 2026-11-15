@@ -146,7 +146,7 @@ describe('DispatchesClient', () => {
   });
 
   it('groups the dispatches of a topic', async () => {
-    const group = { id: 'g_2', lessonId: null, topicId: 'topic_1', name: 'Fleet', dispatches: 0, active: 0, createdAt: 'x', updatedAt: 'x' };
+    const group = { id: 'g_2', lessonId: null, chapterId: null, topicId: 'topic_1', name: 'Fleet', dispatches: 0, active: 0, createdAt: 'x', updatedAt: 'x' };
     const { client, calls } = setup(() => jsonResponse(group, 201));
 
     expect(await client.createGroup({ topicId: 'topic_1', name: 'Fleet' })).toEqual(group);
@@ -155,6 +155,28 @@ describe('DispatchesClient', () => {
     expect(body(calls[0]!.init)).toEqual({ topicId: 'topic_1', name: 'Fleet' });
     expect(body(calls[1]!.init)).toEqual({ groupId: 'g_2', topicId: 'topic_1' });
     expect(calls[2]!.url).toBe(`${BASE}/dispatch-groups?topicId=topic_1`);
+  });
+
+  it('groups the dispatches of a chapter and reports on them', async () => {
+    const group = { id: 'g_3', lessonId: null, chapterId: 'chapter_1', topicId: null, name: 'Fleet', dispatches: 0, active: 0, createdAt: 'x', updatedAt: 'x' };
+    const report = {
+      groupId: 'g_3',
+      lessonId: null,
+      chapterId: 'chapter_1',
+      topicId: null,
+      totals: { portals: 0, users: 0, avgCompletionPct: 0, certificatesIssued: 0 },
+      portals: [],
+    };
+    const { client, calls } = setup((url) => jsonResponse(url.includes('/analytics/') ? report : group, 201));
+
+    expect(await client.createGroup({ chapterId: 'chapter_1', name: 'Fleet' })).toEqual(group);
+    await client.create({ groupId: 'g_3', chapterId: 'chapter_1' });
+    await client.listGroups({ chapterId: 'chapter_1' });
+    expect(await client.groupAnalytics('g_3')).toEqual(report);
+    expect(body(calls[0]!.init)).toEqual({ chapterId: 'chapter_1', name: 'Fleet' });
+    expect(body(calls[1]!.init)).toEqual({ groupId: 'g_3', chapterId: 'chapter_1' });
+    expect(calls[2]!.url).toBe(`${BASE}/dispatch-groups?chapterId=chapter_1`);
+    expect(calls[3]!.url).toBe(`${BASE}/analytics/dispatch-groups/g_3`);
   });
 
   it('downloads the package as a zip Blob', async () => {

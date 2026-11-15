@@ -338,7 +338,7 @@ const zip      = await client.dispatches.download(dispatch.id);                 
 await client.dispatches.update(dispatch.id, { enabled: false });                 // or { rotateKey: true }, revoke(id)
 // isDispatchInactive(err) → 403 dispatch_inactive on launch and on the attempt's runtime calls
 
-// One lesson (or topic: { topicId }) to many portals: a group, one dispatch per portal, roll-up analytics
+// One lesson (or chapter / topic: { chapterId } / { topicId }) to many portals: a group, one dispatch per portal, roll-up analytics
 const fleet    = await client.dispatches.createGroup({ lessonId: lesson.id, name: 'Partner portals' });
 const globex   = await client.dispatches.create({ groupId: fleet.id, allowedDomains: ['lms.globex.com'] });
 await client.dispatches.updateGroup(fleet.id, { rotateKeys: true });             // or { enabled: false }, revokeGroup(id)
@@ -347,7 +347,7 @@ const board    = await client.dispatches.groupAnalytics(fleet.id);              
 
 // A whole topic: one SCO per lesson; its launches send the lessonId (409 mixed_scorm_versions on download if versions differ)
 const course   = await client.dispatches.create({ topicId: topic.id });
-const week1    = await client.dispatches.create({ chapterId: chapter.id });         // just one chapter; no groups
+const week1    = await client.dispatches.create({ chapterId: chapter.id });         // just one chapter
 
 // cmi5 — the engine is the LMS; the AU talks to its LRS directly
 const reg      = await client.cmi5.register({ courseId: cmi5Course.id, learnerId });
@@ -498,6 +498,7 @@ Checkboxes reflect the actual state of `main`.
 - [x] Topic dispatch — `client.dispatches.create({ topicId })`, `list({ topicId })`, `launch(id, { lessonId })`
 - [x] Topic dispatch groups — `client.dispatches.createGroup({ topicId, name })`, `listGroups({ topicId })`
 - [x] Chapter dispatch — `client.dispatches.create({ chapterId })`, `list({ chapterId })`, `chapterId` on dispatches, analytics and `dispatch.*` events
+- [x] Chapter dispatch groups — `client.dispatches.createGroup({ chapterId, name })`, `listGroups({ chapterId })`, `chapterId` on groups and group analytics
 
 ---
 
