@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { CommitResult, RuntimeSummary } from '@scormflow/sdk';
 
 import { useScormPlayer, type ScormPlayerStatus, type UseScormPlayerOptions } from './use-scorm-player.js';
@@ -22,8 +22,15 @@ export interface ScormPlayerProps extends UseScormPlayerOptions {
   showProgress?: boolean;
   /** Extra controls rendered in the footer, left of the Save button. */
   footerActions?: ReactNode;
-  /** Label for the manual-commit button. Default `"Save"`. */
+  /** Label for the manual-commit button. Defaults to the locale's `save` label. */
   saveLabel?: string;
+  /**
+   * BCP 47 locale for the chrome's built-in text and number formatting. Falls
+   * back to the language (`fr-CA` → `fr`), then to English.
+   */
+  locale?: string;
+  /** Overrides for individual strings of the locale's labels. */
+  labels?: Partial<ScormPlayerLabels>;
   /** Rendered over the container while the attempt hydrates. */
   loadingFallback?: ReactNode;
   /** Rendered when mount/hydration fails. */
@@ -102,12 +109,124 @@ const overlayStyle: CSSProperties = {
   color: 'var(--scormflow-fg, #1a1a1a)',
 };
 
-const STATUS_LABELS: Record<ScormPlayerStatus, string> = {
-  loading: 'Loading…',
-  ready: 'Ready',
-  error: 'Error',
-  terminated: 'Finished',
+// Visible to screen readers only.
+const announcerStyle: CSSProperties = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  margin: -1,
+  padding: 0,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
 };
+
+/** Every piece of text the player chrome renders or announces. */
+export interface ScormPlayerLabels {
+  loading: string;
+  ready: string;
+  error: string;
+  terminated: string;
+  /** Announced once the SCO reports completion, passing or failing. */
+  completed: string;
+  passed: string;
+  failed: string;
+  /** Prefix of the footer score, e.g. `"Score"` → `Score: 80%`. */
+  score: string;
+  /** Accessible name of the progress bar. */
+  progress: string;
+  save: string;
+  saving: string;
+  /** Shown when mount/hydration fails and no `errorFallback` is given. */
+  loadFailed: string;
+}
+
+/** Built-in labels by language. Pass `labels` to override single strings. */
+export const SCORM_PLAYER_LABELS: Record<string, ScormPlayerLabels> = {
+  en: {
+    loading: 'Loading…',
+    ready: 'Ready',
+    error: 'Error',
+    terminated: 'Finished',
+    completed: 'Completed',
+    passed: 'Passed',
+    failed: 'Failed',
+    score: 'Score',
+    progress: 'Course progress',
+    save: 'Save',
+    saving: 'Saving…',
+    loadFailed: 'Failed to load content.',
+  },
+  es: {
+    loading: 'Cargando…',
+    ready: 'Listo',
+    error: 'Error',
+    terminated: 'Finalizado',
+    completed: 'Completado',
+    passed: 'Aprobado',
+    failed: 'Suspendido',
+    score: 'Puntuación',
+    progress: 'Progreso del curso',
+    save: 'Guardar',
+    saving: 'Guardando…',
+    loadFailed: 'No se pudo cargar el contenido.',
+  },
+  fr: {
+    loading: 'Chargement…',
+    ready: 'Prêt',
+    error: 'Erreur',
+    terminated: 'Terminé',
+    completed: 'Achevé',
+    passed: 'Réussi',
+    failed: 'Échoué',
+    score: 'Score',
+    progress: 'Progression du cours',
+    save: 'Enregistrer',
+    saving: 'Enregistrement…',
+    loadFailed: 'Impossible de charger le contenu.',
+  },
+  de: {
+    loading: 'Wird geladen…',
+    ready: 'Bereit',
+    error: 'Fehler',
+    terminated: 'Beendet',
+    completed: 'Abgeschlossen',
+    passed: 'Bestanden',
+    failed: 'Nicht bestanden',
+    score: 'Punktzahl',
+    progress: 'Kursfortschritt',
+    save: 'Speichern',
+    saving: 'Wird gespeichert…',
+    loadFailed: 'Inhalt konnte nicht geladen werden.',
+  },
+};
+
+/** The built-in labels for `locale` (exact, then language, then English). */
+export function scormPlayerLabels(locale?: string): ScormPlayerLabels {
+  if (!locale) return SCORM_PLAYER_LABELS.en!;
+  return (
+    SCORM_PLAYER_LABELS[locale] ??
+    SCORM_PLAYER_LABELS[locale.split('-')[0]!.toLowerCase()] ??
+    SCORM_PLAYER_LABELS.en!
+  );
+}
+
+/**
+ * What the live region says: the player status, or once the SCO has reported
+ * it, the outcome (pass/fail wins over completion).
+ */
+export function playerAnnouncement(
+  status: ScormPlayerStatus,
+  summary: RuntimeSummary | null,
+  labels: ScormPlayerLabels,
+): string {
+  if (status !== 'ready' || !summary) return labels[status];
+  if (summary.successStatus === 'passed') return labels.passed;
+  if (summary.successStatus === 'failed') return labels.failed;
+  if (summary.completionStatus === 'completed') return labels.completed;
+  return labels.ready;
+}
 
 /** Derive a 0–100 progress percentage from the latest runtime summary. */
 function progressPercent(summary: RuntimeSummary | null): number {
@@ -160,7 +279,9 @@ export function ScormPlayer(props: ScormPlayerProps): JSX.Element {
     showFooter,
     showProgress,
     footerActions,
-    saveLabel = 'Save',
+    saveLabel,
+    locale,
+    labels: labelOverrides,
     loadingFallback,
     errorFallback,
     onCommit,
@@ -169,6 +290,8 @@ export function ScormPlayer(props: ScormPlayerProps): JSX.Element {
 
   const [summary, setSummary] = useState<RuntimeSummary | null>(null);
   const [saving, setSaving] = useState(false);
+  const headerId = useId();
+  const labels = useMemo(() => ({ ...scormPlayerLabels(locale), ...labelOverrides }), [locale, labelOverrides]);
 
   const handleCommit = useCallback(
     (result: CommitResult) => {
@@ -194,9 +317,13 @@ export function ScormPlayer(props: ScormPlayerProps): JSX.Element {
   const progressVisible = showProgress ?? chrome;
   const percent = useMemo(() => progressPercent(summary), [summary]);
   const score = useMemo(() => formatScore(summary), [summary]);
+  const percentText = useMemo(
+    () => new Intl.NumberFormat(locale, { style: 'percent' }).format(percent / 100),
+    [locale, percent],
+  );
 
   const container = (
-    <div style={bodyStyle}>
+    <div style={bodyStyle} aria-busy={status === 'loading'}>
       <div ref={containerRef} data-scormflow-container style={FILL} />
       {status === 'loading' && loadingFallback != null ? (
         <div data-scormflow-overlay="loading" style={overlayStyle}>
@@ -204,8 +331,8 @@ export function ScormPlayer(props: ScormPlayerProps): JSX.Element {
         </div>
       ) : null}
       {status === 'error' ? (
-        <div data-scormflow-overlay="error" style={overlayStyle}>
-          {errorFallback ? errorFallback(error) : 'Failed to load content.'}
+        <div data-scormflow-overlay="error" role="alert" style={overlayStyle}>
+          {errorFallback ? errorFallback(error) : labels.loadFailed}
         </div>
       ) : null}
     </div>
@@ -220,26 +347,36 @@ export function ScormPlayer(props: ScormPlayerProps): JSX.Element {
           <div data-scormflow-overlay="loading">{loadingFallback}</div>
         ) : null}
         {status === 'error' && errorFallback ? (
-          <div data-scormflow-overlay="error">{errorFallback(error)}</div>
+          <div data-scormflow-overlay="error" role="alert">
+            {errorFallback(error)}
+          </div>
         ) : null}
       </div>
     );
   }
 
   return (
-    <div className={className} style={{ ...rootStyle, ...style }} data-scormflow-player>
+    <div
+      className={className}
+      style={{ ...rootStyle, ...style }}
+      data-scormflow-player
+      role="region"
+      aria-labelledby={headerVisible ? headerId : undefined}
+    >
       {headerVisible ? (
         <div data-scormflow-header style={headerStyle}>
-          <span>{title}</span>
+          <span id={headerId}>{title}</span>
         </div>
       ) : null}
       {progressVisible ? (
         <div
           data-scormflow-progress
           role="progressbar"
+          aria-label={labels.progress}
           aria-valuenow={percent}
           aria-valuemin={0}
           aria-valuemax={100}
+          aria-valuetext={percentText}
           style={progressTrackStyle}
         >
           <div
@@ -253,11 +390,18 @@ export function ScormPlayer(props: ScormPlayerProps): JSX.Element {
         </div>
       ) : null}
       {container}
+      <div data-scormflow-announcer role="status" aria-live="polite" style={announcerStyle}>
+        {playerAnnouncement(status, summary, labels)}
+      </div>
       {footerVisible ? (
         <div data-scormflow-footer style={footerStyle}>
-          <span data-scormflow-status>{STATUS_LABELS[status]}</span>
-          {score != null ? <span data-scormflow-score>Score: {score}</span> : null}
-          {progressVisible ? <span data-scormflow-percent>{percent}%</span> : null}
+          <span data-scormflow-status>{labels[status]}</span>
+          {score != null ? (
+            <span data-scormflow-score>
+              {labels.score}: {score}
+            </span>
+          ) : null}
+          {progressVisible ? <span data-scormflow-percent>{percentText}</span> : null}
           {footerActions}
           <button
             type="button"
@@ -266,7 +410,7 @@ export function ScormPlayer(props: ScormPlayerProps): JSX.Element {
             disabled={saving || status !== 'ready'}
             style={buttonStyle}
           >
-            {saving ? 'Saving…' : saveLabel}
+            {saving ? labels.saving : (saveLabel ?? labels.save)}
           </button>
         </div>
       ) : null}

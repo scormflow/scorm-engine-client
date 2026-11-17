@@ -30,8 +30,8 @@ export type {
 export { useOfflineSync } from './use-offline-sync.js';
 export type { UseOfflineSyncResult } from './use-offline-sync.js';
 
-export { ScormPlayer } from './scorm-player.js';
-export type { ScormPlayerProps } from './scorm-player.js';
+export { ScormPlayer, SCORM_PLAYER_LABELS, scormPlayerLabels } from './scorm-player.js';
+export type { ScormPlayerLabels, ScormPlayerProps } from './scorm-player.js';
 
 export { useAsyncResource } from './use-resource.js';
 export type { AsyncResource } from './use-resource.js';
