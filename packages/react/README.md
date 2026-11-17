@@ -64,6 +64,21 @@ import { LocalStorageTransport } from '@scormflow/sdk';
 <ScormPlayer attemptId="local-1" launchUrl="/courses/intro/index.html" transport={new LocalStorageTransport()} />
 ```
 
+### Languages and screen readers
+
+The chrome ships English, Spanish, French and German text. Pass a BCP 47 `locale`
+(`fr-CA` falls back to `fr`, unknown languages to English) and override single strings
+with `labels`:
+
+```tsx
+<ScormPlayer locale="de" labels={{ save: 'Fortschritt speichern' }} {...props} />
+```
+
+`SCORM_PLAYER_LABELS` holds the built-in strings if you want to add a language. The
+player is a `region` named by its title, the progress bar has an accessible name and
+value text, load errors are announced as alerts, and a polite live region announces
+status changes and the SCO's outcome (completed, passed, failed).
+
 ## The hook
 
 `useScormPlayer(options)` powers the component and is exported for custom layouts:
