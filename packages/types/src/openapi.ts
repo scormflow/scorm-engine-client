@@ -1793,7 +1793,13 @@ export interface paths {
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /**
+                     * @description `1` to embed the lessons' course content in the package instead of
+                     *     streaming it from the engine at launch.
+                     */
+                    embed?: "1" | "true";
+                };
                 header?: never;
                 path: {
                     dispatchId: components["parameters"]["DispatchId"];
@@ -1816,7 +1822,11 @@ export interface paths {
                  * @description The dispatch is revoked (`dispatch_revoked`), or a topic or chapter
                  *     dispatch's topic or chapter has no lessons (`topic_empty`,
                  *     `chapter_empty`) or lessons of different SCORM versions
-                 *     (`mixed_scorm_versions`, `details: { versions }`).
+                 *     (`mixed_scorm_versions`, `details: { versions }`). With `embed`: a
+                 *     course's release was recorded without a file list
+                 *     (`content_not_embeddable`, `details: { courseId }`; publish a new
+                 *     release of it), or the content exceeds 1 GiB or 65 000 files
+                 *     (`package_too_large`, `details: { maxBytes, maxFiles }`).
                  */
                 409: {
                     headers: {
