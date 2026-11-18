@@ -190,6 +190,28 @@ describe('DispatchesClient', () => {
     expect(zip.size).toBe(4);
   });
 
+  it('asks for the content to be embedded and surfaces why it cannot be', async () => {
+    let sent = 0;
+    const { client, calls } = setup(() =>
+      sent++ === 0
+        ? new Response(new Uint8Array([0x50, 0x4b, 3, 4]), { headers: { 'content-type': 'application/zip' } })
+        : jsonResponse(
+            {
+              code: 'content_not_embeddable',
+              message: "The course's release has no file list to embed; publish a new release of it first",
+              details: { courseId: 'c_1' },
+            },
+            409,
+          ),
+    );
+    expect((await client.download('d_1', { embed: true })).size).toBe(4);
+    expect(calls[0]!.url).toBe(`${BASE}/dispatches/d_1/download?embed=1`);
+
+    const err = await client.download('d_1', { embed: true }).catch((e) => e);
+    expect(err).toBeInstanceOf(ScormHttpError);
+    expect(err).toMatchObject({ status: 409, code: 'content_not_embeddable', details: { courseId: 'c_1' } });
+  });
+
   it('launches with the dispatch key and recognises an inactive dispatch', async () => {
     const launched = { attemptId: 'att_1', resumed: false, version: 'SCORM_1_2', token: 't', expiresAt: 'x', playUrl: 'p' };
     const ok = setup(() => jsonResponse(launched, 201));

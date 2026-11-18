@@ -226,12 +226,18 @@ export class DispatchesClient {
   /**
    * The SCORM package to upload to the external LMS. Its loader calls back to
    * this client's `baseUrl`, so use the engine's public URL.
+   *
+   * With `embed` the package carries the lessons' course content (each
+   * course's current release) instead of streaming it from the engine; it
+   * answers `409 content_not_embeddable` or `409 package_too_large` when that
+   * isn't possible.
    */
-  async download(dispatchId: string, options?: Signal): Promise<Blob> {
+  async download(dispatchId: string, options?: Signal & { embed?: boolean }): Promise<Blob> {
     const res = await this.http.raw({
       method: 'GET',
       path: `dispatches/${enc(dispatchId)}/download`,
       headers: { accept: 'application/zip' },
+      ...(options?.embed ? { query: { embed: 1 } } : {}),
       ...sig(options),
     });
     return res.blob();

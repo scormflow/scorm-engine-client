@@ -335,6 +335,7 @@ const diploma  = await client.certificates.forTopic(topic.id, 'u-42');          
 // SCORM dispatch — upload a thin package to another LMS; its launches are tracked here
 const dispatch = await client.dispatches.create({ lessonId: lesson.id, allowedDomains: ['lms.acme.com'], maxRegistrations: 500 });
 const zip      = await client.dispatches.download(dispatch.id);                  // Blob; loader calls back to baseUrl
+const packed   = await client.dispatches.download(dispatch.id, { embed: true }); // content inside; 409 content_not_embeddable / package_too_large
 await client.dispatches.update(dispatch.id, { enabled: false });                 // or { rotateKey: true }, revoke(id)
 // isDispatchInactive(err) → 403 dispatch_inactive on launch and on the attempt's runtime calls
 
