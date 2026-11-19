@@ -2339,7 +2339,7 @@ export interface paths {
         put?: never;
         /**
          * Submit answers and get them graded
-         * @description Emits `exam.passed` or `exam.failed`.
+         * @description Emits `exam.passed` or `exam.failed`, plus `quiz.failed` for a failed chapter quiz.
          */
         post: {
             parameters: {
@@ -7279,7 +7279,7 @@ export interface components {
             locations: components["schemas"]["HeatmapLocation"][];
         };
         /** @enum {string} */
-        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "certificate.reissued" | "lesson.completed" | "chapter.completed" | "topic.completed" | "entitlement.granted" | "entitlement.revoked" | "exam.passed" | "exam.failed" | "dispatch.created" | "dispatch.launched" | "dispatch.completed" | "dispatch.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
+        WebhookEventType: "attempt.started" | "attempt.suspended" | "attempt.terminated" | "course.completed" | "course.passed" | "course.failed" | "score.updated" | "objective.mastered" | "certificate.issued" | "certificate.revoked" | "certificate.reissued" | "lesson.completed" | "chapter.completed" | "topic.completed" | "entitlement.granted" | "entitlement.revoked" | "exam.passed" | "exam.failed" | "quiz.failed" | "dispatch.created" | "dispatch.launched" | "dispatch.completed" | "dispatch.revoked" | "cmi5.session.terminated" | "cmi5.session.abandoned" | "cmi5.au.waived" | "cmi5.block.satisfied" | "cmi5.course.satisfied" | "xapi.statement.stored" | "ai.budget.alert" | "course.version.published" | "course.version.rolled_back" | "webhook.test";
         WebhookEndpoint: {
             id: string;
             /** Format: uri */
