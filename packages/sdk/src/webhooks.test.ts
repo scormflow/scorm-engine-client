@@ -3,12 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { CertificateEventData } from './certificates.js';
 import { ScormClient } from './client.js';
+import type { ExamEventData } from './exams.js';
 import type { FetchLike } from './http/http-client.js';
 import {
   constructWebhookEvent,
   verifyWebhookSignature,
   WebhooksClient,
   WebhookSignatureError,
+  type WebhookEventType,
   type XapiStatementStoredEventData,
 } from './webhooks.js';
 
@@ -103,6 +105,31 @@ describe('constructWebhookEvent', () => {
       now: NOW,
     });
     expect([event.data.dispatchId, event.data.portal]).toEqual(['d-1', 'acme.lms.example']);
+  });
+
+  it('types the payload of a quiz.failed event', async () => {
+    const body = JSON.stringify({
+      id: 'evt_4',
+      type: 'quiz.failed',
+      createdAt: '2026-10-05T12:00:00Z',
+      data: {
+        examAttemptId: 'ea-1',
+        examId: 'e-1',
+        scope: 'chapter',
+        topicId: 't-1',
+        chapterId: 'ch-1',
+        attemptId: null,
+        learnerId: 'l-1',
+        number: 1,
+        score: 25,
+        passingScore: 75,
+        passed: false,
+        submittedAt: '2026-10-05T12:00:00Z',
+      },
+    });
+    const event = await constructWebhookEvent<ExamEventData>(body, engineSignature(SECRET, body), SECRET, { now: NOW });
+    expect(event.type).toBe<WebhookEventType>('quiz.failed');
+    expect([event.data.scope, event.data.chapterId, event.data.passed]).toEqual(['chapter', 'ch-1', false]);
   });
 
   it('throws WebhookSignatureError otherwise', async () => {

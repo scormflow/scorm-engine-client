@@ -107,7 +107,10 @@ export interface ExamAttempt {
   submittedAt: string;
 }
 
-/** `data` of the `exam.passed` and `exam.failed` webhook events. */
+/**
+ * `data` of the `exam.passed` and `exam.failed` webhook events, and of
+ * `quiz.failed`, which a failed chapter quiz sends alongside `exam.failed`.
+ */
 export interface ExamEventData {
   examAttemptId: string;
   examId: string;

@@ -37,6 +37,7 @@ export type WebhookEventType =
   | 'entitlement.revoked'
   | 'exam.passed'
   | 'exam.failed'
+  | 'quiz.failed'
   | 'dispatch.created'
   | 'dispatch.launched'
   | 'dispatch.completed'
