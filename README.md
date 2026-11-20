@@ -381,6 +381,7 @@ const activity = await client.plugins.activity({ minutes: 15 });
 await client.ai.setProvider('default', { provider: 'anthropic', model: 'claude-sonnet-5-5', apiKey, monthlyTokenCap: 2_000_000 });
 const check    = await client.ai.testProvider({ provider: 'openai', model: 'gpt-5', apiKey });   // stores nothing
 const insight  = await client.ai.generate({ kind: 'insights', courseId: course.id });         // never retried
+const cohort   = await client.ai.generate({ kind: 'summary', topicId: topic.id });            // a topic's courses, ranked
 const usage    = await client.ai.usage();                                                     // tokens, cost, cap status
 const csv      = await client.ai.callsCsv({ limit: 1000 });                                  // audit log export
 

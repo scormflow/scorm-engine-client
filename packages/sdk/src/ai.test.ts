@@ -29,6 +29,7 @@ const INSIGHT: AiInsight = {
   kind: 'insights',
   scope: 'course',
   courseId: 'course_1',
+  topicId: null,
   feature: 'default',
   provider: 'anthropic',
   model: 'claude-sonnet-5-5',
@@ -103,6 +104,13 @@ describe('AiClient', () => {
     expect(body(calls[0]!.init)).toEqual({ kind: 'insights', courseId: 'course_1', question: 'Why?' });
   });
 
+  it('generates a topic insight', async () => {
+    const topicInsight: AiInsight = { ...INSIGHT, scope: 'topic', courseId: null, topicId: 'topic_1' };
+    const { client, calls } = setup(() => jsonResponse(topicInsight));
+    expect(await client.generate({ kind: 'summary', topicId: 'topic_1' })).toEqual(topicInsight);
+    expect(body(calls[0]!.init)).toEqual({ kind: 'summary', topicId: 'topic_1' });
+  });
+
   it('never retries generate — a retry would spend tokens twice', async () => {
     const { client, calls } = setup(
       () => jsonResponse({ code: 'ai_provider_error', message: 'anthropic answered HTTP 529' }, 502),
@@ -140,6 +148,7 @@ describe('AiClient', () => {
     const notConfigured = new ScormHttpError(404, { code: 'ai_not_configured', message: '' }, '');
     expect(isAiUnavailable(routeMissing)).toBe(true);
     expect(isAiUnavailable(notConfigured)).toBe(false);
+    expect(isAiUnavailable(new ScormHttpError(404, { code: 'topic_not_found', message: '' }, ''))).toBe(false);
     expect(isAiUnavailable(new Error('x'))).toBe(false);
   });
 

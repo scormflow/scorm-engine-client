@@ -138,6 +138,8 @@ export interface AiInsightRequest {
   kind?: AiInsightKind;
   /** One course; omit for the whole tenant. */
   courseId?: string;
+  /** The courses of one topic's lessons; not together with `courseId`. */
+  topicId?: string;
   /** An extra question for the model (at most 500 characters). */
   question?: string;
 }
@@ -148,8 +150,9 @@ export interface AiInsight {
   /** The call-log entry for this answer. */
   id: string;
   kind: AiInsightKind;
-  scope: 'course' | 'tenant';
+  scope: 'course' | 'topic' | 'tenant';
   courseId: string | null;
+  topicId: string | null;
   /** The config that answered (`default` when the kind has none of its own). */
   feature: AiFeature;
   provider: AiProvider;
@@ -272,10 +275,11 @@ export class AiClient {
   }
 
   /**
-   * Ask the configured model about the tenant's (or one course's) learning
-   * data. Not retried — each call spends the tenant's tokens. Rejects with a
-   * `ScormHttpError` whose `code` says why: `ai_not_configured` (404),
-   * `course_not_found` (404), `ai_disabled` (409), `ai_budget_exceeded`
+   * Ask the configured model about the tenant's (or one course's, or one
+   * topic's) learning data. Not retried — each call spends the tenant's
+   * tokens. Rejects with a `ScormHttpError` whose `code` says why:
+   * `ai_not_configured` (404), `course_not_found` / `topic_not_found` (404),
+   * `ai_disabled` (409), `ai_budget_exceeded`
    * (429) or `ai_provider_*` (502).
    */
   generate(request: AiInsightRequest = {}, options?: Signal & { timeoutMs?: number }): Promise<AiInsight> {
@@ -310,7 +314,7 @@ export class AiClient {
 }
 
 /** 404 codes the AI routes answer with themselves — the routes exist. */
-const AI_NOT_FOUND_CODES = new Set(['ai_not_configured', 'ai_config_not_found', 'course_not_found']);
+const AI_NOT_FOUND_CODES = new Set(['ai_not_configured', 'ai_config_not_found', 'course_not_found', 'topic_not_found']);
 
 /** True when the engine has no AI routes (it runs without `AI_MASTER_KEY`). */
 export function isAiUnavailable(err: unknown): boolean {

@@ -7,6 +7,8 @@ import { describeAiError, useAiInsight } from './use-ai.js';
 export interface AiInsightPanelProps {
   /** One course; omit for the whole tenant. */
   courseId?: string;
+  /** One topic's courses, instead of `courseId`. */
+  topicId?: string;
   /** Default `insights`. */
   kind?: AiInsightKind;
   /** An extra question passed to the model. */
@@ -89,12 +91,13 @@ export function AiInsightView({ insight, className, style, renderText }: AiInsig
 }
 
 /**
- * A panel that asks the engine's AI layer about a course (or the whole
- * tenant) when the user presses its button — never on mount, because each
+ * A panel that asks the engine's AI layer about a course, a topic or the
+ * whole tenant when the user presses its button — never on mount, because each
  * answer spends the tenant's tokens. Needs a client with the API key.
  */
 export function AiInsightPanel({
   courseId,
+  topicId,
   kind = 'insights',
   question,
   client,
@@ -110,7 +113,12 @@ export function AiInsightPanel({
   const { insight, error, loading, generate } = useAiInsight(ai);
 
   const onGenerate = () => {
-    void generate({ kind, ...(courseId ? { courseId } : {}), ...(question ? { question } : {}) });
+    void generate({
+      kind,
+      ...(courseId ? { courseId } : {}),
+      ...(topicId ? { topicId } : {}),
+      ...(question ? { question } : {}),
+    });
   };
 
   return (

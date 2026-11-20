@@ -19,6 +19,7 @@ const INSIGHT: AiInsight = {
   kind: 'insights',
   scope: 'course',
   courseId: 'course_1',
+  topicId: null,
   feature: 'default',
   provider: 'anthropic',
   model: 'claude-sonnet-5-5',
@@ -122,6 +123,7 @@ describe('describeAiInsight / describeAiError', () => {
     expect(describeAiError(err('ai_budget_exceeded', 429))).toMatch(/budget is used up/);
     expect(describeAiError(err('ai_not_configured', 404))).toMatch(/No AI provider/);
     expect(describeAiError(err('ai_provider_auth', 502))).toMatch(/rejected the API key/);
+    expect(describeAiError(err('topic_not_found', 404))).toBe('Topic not found.');
     expect(describeAiError(err('something_else'))).toBe('raw');
     expect(describeAiError(null)).toBe('Something went wrong.');
   });

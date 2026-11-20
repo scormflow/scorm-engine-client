@@ -123,6 +123,8 @@ export function describeAiError(error: unknown): string {
       return 'The AI provider returned an error.';
     case 'course_not_found':
       return 'Course not found.';
+    case 'topic_not_found':
+      return 'Topic not found.';
     default:
       return error instanceof Error && error.message ? error.message : 'Something went wrong.';
   }
