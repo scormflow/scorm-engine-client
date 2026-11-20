@@ -5909,8 +5909,8 @@ export interface paths {
         put?: never;
         /**
          * Generate insights, a summary or recommendations
-         * @description Builds an aggregate view of the most recent attempts (one course, or
-         *     the whole tenant) — outcome rates, where unfinished attempts stopped,
+         * @description Builds an aggregate view of the most recent attempts (one course, the
+         *     courses of one topic, or the whole tenant) — outcome rates, where unfinished attempts stopped,
          *     most-failed objectives, most-missed questions — and asks the
          *     configured model about it. Uses the `kind`'s own config, else `default`.
          */
@@ -5938,7 +5938,7 @@ export interface paths {
                 };
                 400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
-                /** @description No config for this kind (`ai_not_configured`) or unknown course (`course_not_found`) */
+                /** @description No config for this kind (`ai_not_configured`), unknown course (`course_not_found`) or unknown topic (`topic_not_found`) */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -7653,6 +7653,11 @@ export interface components {
             kind?: components["schemas"]["AiInsightKind"];
             /** @description Limit the analysis to one course; omit for the whole tenant. */
             courseId?: string;
+            /**
+             * @description Limit the analysis to the courses of one topic's lessons, ranked
+             *     by completion. Not allowed together with `courseId`.
+             */
+            topicId?: string;
             /** @description An extra question for the model, answered alongside the task. */
             question?: string;
         };
@@ -7661,8 +7666,9 @@ export interface components {
             id: string;
             kind: components["schemas"]["AiInsightKind"];
             /** @enum {string} */
-            scope: "course" | "tenant";
+            scope: "course" | "topic" | "tenant";
             courseId: string | null;
+            topicId: string | null;
             feature: components["schemas"]["AiFeature"];
             provider: components["schemas"]["AiProvider"];
             model: string;
