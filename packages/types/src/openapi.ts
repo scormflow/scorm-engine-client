@@ -3059,6 +3059,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exportable datasets and their columns */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Datasets */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["ExportDatasetInfo"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exports/{dataset}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset: components["schemas"]["ExportDataset"];
+            };
+            cookie?: never;
+        };
+        /**
+         * One page of a dataset as NDJSON or CSV
+         * @description Rows are ordered by id. Learner ids are external ids and SCO ids are
+         *     manifest identifiers. Follow `X-Next-Cursor` as `cursor` until it is
+         *     empty. Attempts count as changed when started, committed or finished;
+         *     interactions when recorded; certificates when issued, re-issued or
+         *     revoked.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    format?: "ndjson" | "csv";
+                    /** @description Only rows created or changed at or after this time. */
+                    since?: string;
+                    /** @description The previous page's `X-Next-Cursor`. */
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    dataset: components["schemas"]["ExportDataset"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description One NDJSON object or CSV row per record (CSV starts with a header row; nulls are empty cells). */
+                200: {
+                    headers: {
+                        /** @description Cursor for the next page; empty on the last page. */
+                        "X-Next-Cursor"?: string;
+                        /** @description `attachment; filename="<dataset>.<format>"` */
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/x-ndjson": string;
+                        "text/csv": string;
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description `dataset_not_found` */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/xapi/about": {
         parameters: {
             query?: never;
@@ -6100,6 +6208,20 @@ export interface components {
         Pagination: {
             nextCursor?: string | null;
             hasMore?: boolean;
+        };
+        /** @enum {string} */
+        ExportDataset: "attempts" | "interactions" | "certificates";
+        ExportDatasetInfo: {
+            dataset: components["schemas"]["ExportDataset"];
+            /** @description Row keys / CSV header, in order. */
+            columns: {
+                name: string;
+                /**
+                 * @description `timestamp` values are ISO 8601 UTC strings.
+                 * @enum {string}
+                 */
+                type: "string" | "integer" | "number" | "timestamp";
+            }[];
         };
         /** @enum {string} */
         ScormVersion: "SCORM_1_2" | "SCORM_2004_2" | "SCORM_2004_3" | "SCORM_2004_4";
