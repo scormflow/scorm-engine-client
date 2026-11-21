@@ -284,6 +284,16 @@ export type {
   UpdateDispatchGroupRequest,
   UpdateDispatchRequest,
 } from './dispatches.js';
+export { ExportsClient } from './exports.js';
+export type {
+  ExportColumn,
+  ExportDataset,
+  ExportDatasetInfo,
+  ExportFormat,
+  ExportPage,
+  ExportQuery,
+  ExportRow,
+} from './exports.js';
 export { ReplayClient, ReplayRecorder, REPLAY_EVENT_TYPES, isReplayCaptureDisabled } from './replay.js';
 export type {
   AttemptReplay,

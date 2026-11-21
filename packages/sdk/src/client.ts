@@ -21,6 +21,7 @@
  *  - `entitlements` — paid-lesson access per learner and topic (via {@link EntitlementsClient})
  *  - `exams`     — chapter quizzes, final exams and graded attempts (via {@link ExamsClient})
  *  - `dispatches` — lessons re-exported as SCORM packages for other LMSs (via {@link DispatchesClient})
+ *  - `exports`   — NDJSON / CSV tables for a data warehouse (via {@link ExportsClient})
  *
  * The facade owns a single {@link HttpClient} that every namespace shares, so
  * interceptors, headers and retry policy are configured once. `runtime` can be
@@ -63,6 +64,7 @@ import { TopicsClient } from './topics.js';
 import { EntitlementsClient } from './entitlements.js';
 import { ExamsClient } from './exams.js';
 import { DispatchesClient } from './dispatches.js';
+import { ExportsClient } from './exports.js';
 
 export interface ScormClientOptions extends HttpClientOptions {
   /**
@@ -150,6 +152,8 @@ export class ScormClient {
   readonly exams: ExamsClient;
   /** Re-export lessons to third-party LMSs and govern those dispatches. */
   readonly dispatches: DispatchesClient;
+  /** Attempts, interactions and certificates as warehouse tables, incrementally. */
+  readonly exports: ExportsClient;
 
   readonly courses: CoursesApi;
   readonly attempts: AttemptsApi;
@@ -174,6 +178,7 @@ export class ScormClient {
     this.entitlements = new EntitlementsClient(this.http);
     this.exams = new ExamsClient(this.http);
     this.dispatches = new DispatchesClient(this.http);
+    this.exports = new ExportsClient(this.http);
 
     const resources = this.resources;
     const rest = this.rest;
