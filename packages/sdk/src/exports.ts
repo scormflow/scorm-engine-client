@@ -1,12 +1,13 @@
 /**
  * Warehouse exports against the engine's `/exports` REST surface: attempts,
- * interactions and certificates as flat NDJSON or CSV tables, paged by id.
+ * interactions, certificates and xAPI statements as flat NDJSON or CSV tables,
+ * paged by id.
  * Pass `since` (the start of your previous run) for an incremental load and
  * upsert on `id`. Every call needs the API key, so use this from a server.
  */
 import { HttpClient, type HttpClientOptions } from './http/http-client.js';
 
-export type ExportDataset = 'attempts' | 'interactions' | 'certificates';
+export type ExportDataset = 'attempts' | 'interactions' | 'certificates' | 'statements';
 
 export type ExportFormat = 'ndjson' | 'csv';
 

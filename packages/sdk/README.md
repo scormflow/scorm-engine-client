@@ -41,7 +41,7 @@ namespaces:
 | `client.certificates` | completion certificates, PDFs, revocation, public verification — see [Certificates](#certificates) |
 | `client.events` | the live event stream (Server-Sent Events) — see [Live events](#live-events) |
 | `client.plugins` | installed engine plugins, live activity, any plugin's routes — see [Plugins](#plugins) |
-| `client.exports` | attempts, interactions and certificates as NDJSON / CSV for a data warehouse — see [Warehouse export](#warehouse-export) |
+| `client.exports` | attempts, interactions, certificates and xAPI statements as NDJSON / CSV for a data warehouse — see [Warehouse export](#warehouse-export) |
 
 `client.http` (the shared `HttpClient`), `client.rest` (the `RestTransport`) and
 `client.resources` (the `ResourceClient`) stay reachable for endpoints the
@@ -260,9 +260,11 @@ const result = await client.certificates.verify('7KQ2-M9XD-4TPA');  // null if u
 ## Warehouse export
 
 `client.exports` (or a standalone `ExportsClient`, API key) pulls the engine's
-`attempts`, `interactions` and `certificates` tables for BigQuery, Snowflake or
-Redshift. Pass `since` — the start of your previous run — to get only rows
-created or changed after it, and upsert on `id`:
+`attempts`, `interactions`, `certificates` and xAPI `statements` tables for
+BigQuery, Snowflake or Redshift. Pass `since` — the start of your previous run —
+to get only rows created or changed after it, and upsert on `id`. Statement rows
+carry the full statement as a JSON string in `statement`; voided statements are
+included, with the voiding statement naming its target in `voidsStatementId`:
 
 ```ts
 const tables = await client.exports.datasets();                  // columns + types per dataset

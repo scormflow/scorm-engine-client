@@ -69,6 +69,15 @@ describe('ExportsClient', () => {
     ]);
   });
 
+  it('iterates xAPI statement rows with the statement left as a JSON string', async () => {
+    const line = JSON.stringify({ id: 's1', voidsStatementId: null, statement: '{"id":"s1"}' });
+    const { client, calls } = setup(() => textResponse(`${line}\n`, ''));
+    const rows = [];
+    for await (const row of client.rows('statements', { since: '2026-11-20T00:00:00Z' })) rows.push(row);
+    expect(rows).toEqual([{ id: 's1', voidsStatementId: null, statement: '{"id":"s1"}' }]);
+    expect(calls[0]!.url).toBe(`${BASE}/exports/statements?format=ndjson&since=2026-11-20T00%3A00%3A00Z`);
+  });
+
   it('rejects an unknown dataset with dataset_not_found', async () => {
     const { client } = setup(
       () =>
