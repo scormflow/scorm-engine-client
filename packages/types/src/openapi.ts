@@ -3112,7 +3112,10 @@ export interface paths {
          *     manifest identifiers. Follow `X-Next-Cursor` as `cursor` until it is
          *     empty. Attempts count as changed when started, committed or finished;
          *     interactions when recorded; certificates when issued, re-issued or
-         *     revoked.
+         *     revoked; xAPI statements when stored. `statements` rows are keyed by
+         *     statement id, carry the full statement as a JSON string in `statement`,
+         *     and include voided statements — a voiding statement names its target in
+         *     `voidsStatementId`.
          */
         get: {
             parameters: {
@@ -6210,7 +6213,7 @@ export interface components {
             hasMore?: boolean;
         };
         /** @enum {string} */
-        ExportDataset: "attempts" | "interactions" | "certificates";
+        ExportDataset: "attempts" | "interactions" | "certificates" | "statements";
         ExportDatasetInfo: {
             dataset: components["schemas"]["ExportDataset"];
             /** @description Row keys / CSV header, in order. */
