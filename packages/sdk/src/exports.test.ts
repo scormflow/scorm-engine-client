@@ -78,6 +78,30 @@ describe('ExportsClient', () => {
     expect(calls[0]!.url).toBe(`${BASE}/exports/statements?format=ndjson&since=2026-11-20T00%3A00%3A00Z`);
   });
 
+  it('pushes a dataset with since as an ISO string and does not retry a failed run', async () => {
+    const push = {
+      dataset: 'attempts',
+      format: 'csv',
+      since: '2026-11-20T00:00:00.000Z',
+      runAt: '2026-11-24T01:02:03.456Z',
+      prefix: 'tenants/t1/exports/attempts/2026-11-24T01-02-03-456Z',
+      rows: 2,
+      files: [{ key: 'tenants/t1/exports/attempts/2026-11-24T01-02-03-456Z/part-00000.csv', rows: 2, bytes: 90 }],
+    };
+    const { client, calls } = setup(
+      () => new Response(JSON.stringify(push), { status: 201, headers: { 'content-type': 'application/json' } }),
+    );
+    expect(await client.push('attempts', { format: 'csv', since: new Date('2026-11-20T00:00:00Z') })).toEqual(push);
+    expect(calls[0]!.url).toBe(`${BASE}/exports/attempts/push`);
+    expect(calls[0]!.init.method).toBe('POST');
+    expect(JSON.parse(calls[0]!.init.body as string)).toEqual({ format: 'csv', since: '2026-11-20T00:00:00.000Z' });
+
+    const fetch = vi.fn<FetchLike>(async () => new Response('', { status: 503 }));
+    const failing = new ExportsClient({ baseUrl: BASE, apiKey: 'sk_test', fetch, retries: 3 });
+    await expect(failing.push('statements')).rejects.toBeInstanceOf(ScormHttpError);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('rejects an unknown dataset with dataset_not_found', async () => {
     const { client } = setup(
       () =>

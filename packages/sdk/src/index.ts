@@ -291,6 +291,8 @@ export type {
   ExportDatasetInfo,
   ExportFormat,
   ExportPage,
+  ExportPush,
+  ExportPushFile,
   ExportQuery,
   ExportRow,
 } from './exports.js';

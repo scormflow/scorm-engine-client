@@ -41,7 +41,7 @@ namespaces:
 | `client.certificates` | completion certificates, PDFs, revocation, public verification — see [Certificates](#certificates) |
 | `client.events` | the live event stream (Server-Sent Events) — see [Live events](#live-events) |
 | `client.plugins` | installed engine plugins, live activity, any plugin's routes — see [Plugins](#plugins) |
-| `client.exports` | attempts, interactions, certificates and xAPI statements as NDJSON / CSV for a data warehouse — see [Warehouse export](#warehouse-export) |
+| `client.exports` | attempts, interactions, certificates and xAPI statements as NDJSON / CSV for a data warehouse, pulled or pushed into storage — see [Warehouse export](#warehouse-export) |
 
 `client.http` (the shared `HttpClient`), `client.rest` (the `RestTransport`) and
 `client.resources` (the `ResourceClient`) stay reachable for endpoints the
@@ -275,6 +275,11 @@ for await (const row of client.exports.rows('attempts', { since: lastRunStartedA
 
 // Or one raw page to hand to a loader as-is
 const { body, nextCursor } = await client.exports.page('certificates', { format: 'csv', limit: 5000 });
+
+// Or have the engine write the files into its S3 / R2 / MinIO bucket (one part per 10 000 rows)
+const run = await client.exports.push('attempts', { format: 'csv', since: lastRunAt });
+await copyIntoWarehouse(run.prefix);                              // Snowflake stage, Redshift COPY, …
+lastRunAt = run.runAt;
 ```
 
 ## Live events

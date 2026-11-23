@@ -41,6 +41,26 @@ export interface ExportPage {
 
 export type ExportRow = Record<string, string | number | null>;
 
+export interface ExportPushFile {
+  /** Storage key, beneath the engine's `STORAGE_PREFIX` if it has one. */
+  key: string;
+  rows: number;
+  bytes: number;
+}
+
+export interface ExportPush {
+  dataset: ExportDataset;
+  format: ExportFormat;
+  since: string | null;
+  /** When the run started; pass it as `since` on the next run. */
+  runAt: string;
+  /** Storage key prefix holding this run's files. */
+  prefix: string;
+  rows: number;
+  /** One part file per 10 000 rows; empty when nothing changed. */
+  files: ExportPushFile[];
+}
+
 type Signal = { signal?: AbortSignal };
 
 const sig = (o?: Signal) => (o?.signal ? { signal: o.signal } : {});
@@ -89,5 +109,22 @@ export class ExportsClient {
       }
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
+  }
+
+  /**
+   * Write every changed row into the engine's storage (its S3 / R2 / MinIO
+   * bucket) as part files for a warehouse to load by prefix. Not retried: each
+   * call is a new run.
+   */
+  push(
+    dataset: ExportDataset,
+    input: { since?: string | Date; format?: ExportFormat } = {},
+    options?: Signal,
+  ): Promise<ExportPush> {
+    return this.http.post<ExportPush>(
+      `exports/${encodeURIComponent(dataset)}/push`,
+      { format: input.format, since: input.since instanceof Date ? input.since.toISOString() : input.since },
+      { retries: 0, ...sig(options) },
+    );
   }
 }
