@@ -3170,6 +3170,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/exports/{dataset}/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset: components["schemas"]["ExportDataset"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write a dataset into the engine's storage as part files
+         * @description Writes every row changed at or after `since` (all rows without it) to
+         *     `tenants/<tenantId>/exports/<dataset>/<runAt>/part-00000.<format>`, …
+         *     in the configured storage (beneath `STORAGE_PREFIX` if set), one file
+         *     per 10 000 rows; CSV parts each start with a header row. Point a
+         *     Snowflake stage, Redshift `COPY` or BigQuery transfer at the run's
+         *     `prefix`, and pass `runAt` as `since` on the next run. A run with no
+         *     rows writes no files. Synchronous: the response arrives once every
+         *     part is written.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    dataset: components["schemas"]["ExportDataset"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /**
+                         * @default ndjson
+                         * @enum {string}
+                         */
+                        format?: "ndjson" | "csv";
+                        /**
+                         * Format: date-time
+                         * @description Only rows created or changed at or after this time.
+                         */
+                        since?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Files written */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExportPush"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /** @description `dataset_not_found` */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/xapi/about": {
         parameters: {
             query?: never;
@@ -6224,6 +6300,26 @@ export interface components {
                  * @enum {string}
                  */
                 type: "string" | "integer" | "number" | "timestamp";
+            }[];
+        };
+        ExportPush: {
+            dataset: components["schemas"]["ExportDataset"];
+            /** @enum {string} */
+            format: "ndjson" | "csv";
+            /** Format: date-time */
+            since: string | null;
+            /**
+             * Format: date-time
+             * @description When the run started; pass it as `since` on the next run.
+             */
+            runAt: string;
+            /** @description Storage key prefix holding this run's files. */
+            prefix: string;
+            rows: number;
+            files: {
+                key: string;
+                rows: number;
+                bytes: number;
             }[];
         };
         /** @enum {string} */
