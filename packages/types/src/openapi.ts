@@ -3186,7 +3186,10 @@ export interface paths {
          * @description Writes every row changed at or after `since` (all rows without it) to
          *     `tenants/<tenantId>/exports/<dataset>/<runAt>/part-00000.<format>`, …
          *     in the configured storage (beneath `STORAGE_PREFIX` if set), one file
-         *     per 10 000 rows; CSV parts each start with a header row. Point a
+         *     per 10 000 rows; CSV parts each start with a header row. Parquet
+         *     parts are uncompressed, one row group each, with every column
+         *     optional: strings as UTF8, integers as INT64, numbers as DOUBLE and
+         *     timestamps as INT64 UTC milliseconds. Point a
          *     Snowflake stage, Redshift `COPY` or BigQuery transfer at the run's
          *     `prefix`, and pass `runAt` as `since` on the next run. A run with no
          *     rows writes no files. Synchronous: the response arrives once every
@@ -3208,7 +3211,7 @@ export interface paths {
                          * @default ndjson
                          * @enum {string}
                          */
-                        format?: "ndjson" | "csv";
+                        format?: "ndjson" | "csv" | "parquet";
                         /**
                          * Format: date-time
                          * @description Only rows created or changed at or after this time.
@@ -6305,7 +6308,7 @@ export interface components {
         ExportPush: {
             dataset: components["schemas"]["ExportDataset"];
             /** @enum {string} */
-            format: "ndjson" | "csv";
+            format: "ndjson" | "csv" | "parquet";
             /** Format: date-time */
             since: string | null;
             /**
