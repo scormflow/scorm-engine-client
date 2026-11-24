@@ -102,6 +102,24 @@ describe('ExportsClient', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('pushes Parquet part files', async () => {
+    const prefix = 'tenants/t1/exports/certificates/2026-11-24T01-02-03-456Z';
+    const push = {
+      dataset: 'certificates',
+      format: 'parquet',
+      since: null,
+      runAt: '2026-11-24T01:02:03.456Z',
+      prefix,
+      rows: 1,
+      files: [{ key: `${prefix}/part-00000.parquet`, rows: 1, bytes: 2048 }],
+    };
+    const { client, calls } = setup(
+      () => new Response(JSON.stringify(push), { status: 201, headers: { 'content-type': 'application/json' } }),
+    );
+    expect(await client.push('certificates', { format: 'parquet' })).toEqual(push);
+    expect(JSON.parse(calls[0]!.init.body as string)).toEqual({ format: 'parquet' });
+  });
+
   it('rejects an unknown dataset with dataset_not_found', async () => {
     const { client } = setup(
       () =>

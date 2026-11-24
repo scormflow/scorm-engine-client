@@ -293,6 +293,7 @@ export type {
   ExportPage,
   ExportPush,
   ExportPushFile,
+  ExportPushFormat,
   ExportQuery,
   ExportRow,
 } from './exports.js';

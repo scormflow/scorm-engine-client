@@ -11,6 +11,9 @@ export type ExportDataset = 'attempts' | 'interactions' | 'certificates' | 'stat
 
 export type ExportFormat = 'ndjson' | 'csv';
 
+/** Parquet is only written by `push`, never served page by page. */
+export type ExportPushFormat = ExportFormat | 'parquet';
+
 export interface ExportColumn {
   name: string;
   /** `timestamp` values are ISO 8601 UTC strings. */
@@ -50,7 +53,7 @@ export interface ExportPushFile {
 
 export interface ExportPush {
   dataset: ExportDataset;
-  format: ExportFormat;
+  format: ExportPushFormat;
   since: string | null;
   /** When the run started; pass it as `since` on the next run. */
   runAt: string;
@@ -118,7 +121,7 @@ export class ExportsClient {
    */
   push(
     dataset: ExportDataset,
-    input: { since?: string | Date; format?: ExportFormat } = {},
+    input: { since?: string | Date; format?: ExportPushFormat } = {},
     options?: Signal,
   ): Promise<ExportPush> {
     return this.http.post<ExportPush>(
