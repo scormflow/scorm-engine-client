@@ -189,6 +189,25 @@ cached snapshot. Commits that arrive after the attempt was finished on another
 device are reported to `onConflict` and dropped (server state wins).
 `useOfflineSync(transport, attemptId)` gives React a `{ pending, syncing, flush }` view.
 
+xAPI statements get the same treatment from `OfflineXapiQueue`:
+
+```ts
+const outbox = new OfflineXapiQueue({
+  xapi: client.xapi,
+  onRejected: (statements, err) => console.warn('LRS refused', err.code, statements),
+});
+await outbox.enqueue(statement); // resolves with the statement ids, online or not
+```
+
+Each statement is given an `id` and `timestamp` when queued (so it records when
+it happened, not when it synced) and written to `localStorage` before it is sent
+with `POST /xapi/statements`. The LRS treats an identical statement under an id
+it already holds as a no-op, so a lost response is just resent. If a batch is
+refused, its statements are retried one by one and only those the LRS answers
+with 400 or 409 are dropped and reported to `onRejected`; any other error leaves
+the queue intact. Attachments can only be queued by `fileUrl`.
+`useOfflineXapi(outbox)` gives React the same `{ pending, syncing, flush }` view.
+
 The runtime surface (`initialize`, `commit`, `terminate`) works with **any** transport. Course management, attempt lifecycle, and analytics are REST-transport-only — they only make sense when you're using the server.
 
 ---
@@ -398,7 +417,7 @@ Checkboxes reflect the actual state of `main`.
 
 ### Phase 2 — Strong differentiators
 - [x] Offline SCORM commits — `OfflineTransport` (durable seq-numbered queue, `/sync` reconciliation, offline resume) + `useOfflineSync`
-- [ ] Offline xAPI — IndexedDB-backed statement queue + reconciliation
+- [x] Offline xAPI — `OfflineXapiQueue` (durable statement outbox, client-assigned ids, idempotent resend, per-statement rejection) + `useOfflineXapi`
 - [x] xAPI client surface (statements, state, activity + agent profiles, activity/person lookups)
 - [x] xAPI attachments (`prepareAttachment`, multipart statement upload, `…WithAttachments` reads)
 - [x] cmi5 LMS surface (`client.cmi5`: courses, registrations, launch, waive) + React hooks
