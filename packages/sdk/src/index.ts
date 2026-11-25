@@ -95,6 +95,9 @@ export type {
   XapiAttachmentInput,
 } from './xapi-attachments.js';
 
+export { OfflineXapiQueue } from './xapi-offline.js';
+export type { OfflineXapiQueueOptions, XapiFlushResult } from './xapi-offline.js';
+
 export {
   Cmi5AuSession,
   Cmi5Client,
