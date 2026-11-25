@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { OfflineTransport, ScormNetworkError, type SyncCapableTransport } from '@scormflow/sdk';
+import { OfflineTransport, OfflineXapiQueue, ScormNetworkError, type SyncCapableTransport } from '@scormflow/sdk';
 
 import { useOfflineSync } from './use-offline-sync.js';
+import { useOfflineXapi } from './use-offline-xapi.js';
 
 // SSR does not run effects, so this asserts the hook's initial state is read
 // synchronously from the transport's durable queue.
@@ -43,5 +44,35 @@ describe('useOfflineSync', () => {
 
   it('reports nothing without an attempt', () => {
     expect(renderToStaticMarkup(<SyncBadge transport={offlineTransport()} attemptId={null} />)).toContain('0:idle');
+  });
+});
+
+function XapiBadge({ queue }: { queue: OfflineXapiQueue }) {
+  const { pending, syncing } = useOfflineXapi(queue);
+  return <span>{`${pending}:${syncing ? 'syncing' : 'idle'}`}</span>;
+}
+
+describe('useOfflineXapi', () => {
+  it('reports queued statements', async () => {
+    const map = new Map<string, string>();
+    const queue = new OfflineXapiQueue({
+      xapi: {
+        storeStatements: async () => {
+          throw new ScormNetworkError('offline');
+        },
+      },
+      flushOnOnline: false,
+      storage: {
+        getItem: (k) => map.get(k) ?? null,
+        setItem: (k, v) => void map.set(k, v),
+        removeItem: (k) => void map.delete(k),
+      },
+    });
+    await queue.enqueue({
+      actor: { mbox: 'mailto:ada@example.com' },
+      verb: { id: 'http://adlnet.gov/expapi/verbs/experienced' },
+      object: { id: 'https://example.com/activities/1' },
+    });
+    expect(renderToStaticMarkup(<XapiBadge queue={queue} />)).toContain('1:idle');
   });
 });

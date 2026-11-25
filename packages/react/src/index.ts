@@ -29,6 +29,8 @@ export type {
 
 export { useOfflineSync } from './use-offline-sync.js';
 export type { UseOfflineSyncResult } from './use-offline-sync.js';
+export { useOfflineXapi } from './use-offline-xapi.js';
+export type { UseOfflineXapiResult } from './use-offline-xapi.js';
 
 export { ScormPlayer } from './scorm-player.js';
 export type { ScormPlayerProps } from './scorm-player.js';
