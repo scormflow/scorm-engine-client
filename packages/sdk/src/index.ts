@@ -53,6 +53,7 @@ export type {
   EngineHealth,
   ReadinessReport,
   ReadinessCheckStatus,
+  PackageContentType,
   PackageValidationReport,
   ValidationCategory,
   ValidationIssue,

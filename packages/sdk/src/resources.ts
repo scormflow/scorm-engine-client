@@ -171,10 +171,18 @@ export interface ValidationIssue {
   path: string | null;
 }
 
+/**
+ * What an uploaded archive holds, judged by the descriptor at its root
+ * (`imsmanifest.xml`, `cmi5.xml`, `tincan.xml`, `h5p.json`, `index.html`).
+ */
+export type PackageContentType = 'scorm' | 'cmi5' | 'xapi' | 'h5p' | 'html' | 'unknown';
+
 /** Result of `POST /courses/validate`. */
 export interface PackageValidationReport {
   /** True when there are no `error`-severity issues. */
   valid: boolean;
+  /** Only `scorm` can be uploaded as a course; others fail with `missing_manifest`. */
+  contentType: PackageContentType;
   version: ScormVersion | string | null;
   errors: ValidationIssue[];
   warnings: ValidationIssue[];
