@@ -145,6 +145,11 @@ await validate(file);           // status: 'idle' | 'validating' | 'done' | 'err
 `report` with `valid: false`. `describeValidation(report)` and
 `groupValidationIssues(report)` help when you render it yourself.
 
+`report.contentType` says what the archive holds (`scorm`, `cmi5`, `xapi`,
+`h5p`, `html` or `unknown`), so an H5P or plain HTML upload can be named instead
+of only failing with `missing_manifest`; the view shows it next to the stats and
+`PACKAGE_CONTENT_TYPE_LABELS` has the labels.
+
 ## xAPI hooks
 
 Built on the SDK's `XapiClient` — the engine's built-in LRS.

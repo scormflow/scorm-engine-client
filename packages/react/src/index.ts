@@ -78,6 +78,7 @@ export type { UsePackageValidationResult, ValidationStatus } from './use-package
 export {
   describeValidation,
   groupValidationIssues,
+  PACKAGE_CONTENT_TYPE_LABELS,
   PackageValidationView,
   PackageValidator,
   VALIDATION_CATEGORY_LABELS,

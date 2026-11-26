@@ -1,5 +1,6 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import type {
+  PackageContentType,
   PackageValidationReport,
   ResourceClient,
   ValidationCategory,
@@ -60,6 +61,15 @@ export const VALIDATION_CATEGORY_LABELS: Record<ValidationCategory, string> = {
   assets: 'Assets',
 };
 
+export const PACKAGE_CONTENT_TYPE_LABELS: Record<PackageContentType, string> = {
+  scorm: 'SCORM',
+  cmi5: 'cmi5',
+  xapi: 'xAPI (Tin Can)',
+  h5p: 'H5P',
+  html: 'Plain HTML',
+  unknown: 'Unknown content',
+};
+
 const CATEGORY_ORDER = Object.keys(VALIDATION_CATEGORY_LABELS) as ValidationCategory[];
 
 /** Issues grouped by category in a stable order, errors first within each group. */
@@ -104,8 +114,9 @@ export function PackageValidationView({ report, className, style, title, hideInf
     >
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
         <h3 style={titleStyle}>{title ?? manifestTitle ?? 'Package validation'}</h3>
-        <span style={mutedStyle}>
-          {report.version ? `${String(report.version).replace(/_/g, ' ')} · ` : ''}
+        <span style={mutedStyle} data-scormflow-content-type={report.contentType}>
+          {report.contentType !== 'scorm' ? `${PACKAGE_CONTENT_TYPE_LABELS[report.contentType]} · ` : ''}
+          {report.version ?`${String(report.version).replace(/_/g, ' ')} · ` : ''}
           {report.stats.fileCount} files · {formatBytes(report.stats.totalBytes)} · {report.stats.launchableCount} SCO
           {report.stats.launchableCount === 1 ? '' : 's'}
         </span>
