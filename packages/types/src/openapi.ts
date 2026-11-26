@@ -4384,9 +4384,19 @@ export interface components {
             /** @description Package-relative file the issue is about, when there is one. */
             path: string | null;
         };
+        /**
+         * @description What the archive holds, judged by the descriptor at its root (checked in
+         *     this order): `imsmanifest.xml` → `scorm`, `cmi5.xml` → `cmi5`,
+         *     `tincan.xml` → `xapi`, `h5p.json` → `h5p`, `index.html` / `index.htm` →
+         *     `html`. Only `scorm` packages are accepted by `POST /courses` and `cmi5`
+         *     by `POST /cmi5/courses`; the others fail validation with `missing_manifest`.
+         * @enum {string}
+         */
+        ContentType: "scorm" | "cmi5" | "xapi" | "h5p" | "html" | "unknown";
         ValidationReport: {
             /** @description True when there are no `error`-severity issues. */
             valid: boolean;
+            contentType: components["schemas"]["ContentType"];
             version: components["schemas"]["ScormVersion"] | null;
             errors: components["schemas"]["ValidationIssue"][];
             warnings: components["schemas"]["ValidationIssue"][];
