@@ -392,7 +392,10 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
-                /** @description Invalid SCORM package (malformed ZIP or manifest) */
+                /**
+                 * @description Invalid SCORM package (malformed ZIP or manifest). For `missing_manifest`,
+                 *     `details.contentType` (a `ContentType`) says what the archive holds instead.
+                 */
                 422: {
                     headers: {
                         [name: string]: unknown;
