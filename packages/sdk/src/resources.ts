@@ -211,6 +211,15 @@ export interface UploadCourseOptions {
   signal?: AbortSignal;
 }
 
+/**
+ * What a rejected `uploadCourse` archive holds instead of a SCORM package, read
+ * from a `missing_manifest` error; null for any other error.
+ */
+export function uploadedContentType(err: unknown): PackageContentType | null {
+  if (!(err instanceof ScormHttpError) || err.code !== 'missing_manifest') return null;
+  return (err.details?.['contentType'] as PackageContentType | undefined) ?? null;
+}
+
 export class ResourceClient {
   readonly http: HttpClient;
   private readonly baseUrl: string;
