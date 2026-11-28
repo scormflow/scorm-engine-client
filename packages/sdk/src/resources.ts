@@ -177,10 +177,31 @@ export interface ValidationIssue {
  */
 export type PackageContentType = 'scorm' | 'cmi5' | 'xapi' | 'h5p' | 'html' | 'unknown';
 
+/** An activity declared in a Tin Can package's `tincan.xml`. */
+export interface TincanActivity {
+  /** Activity id (IRI) the content uses as the statement object. */
+  id: string;
+  type: string | null;
+  name: string | null;
+  description: string | null;
+  /** Package-relative (or absolute) launch URL, for launchable activities. */
+  launch: string | null;
+}
+
+/** The parsed `tincan.xml` of an xAPI (Tin Can) package. */
+export interface TincanPackage {
+  title: string;
+  activities: TincanActivity[];
+  /** The first activity with a launch URL; the package's entry point. */
+  launchActivity: TincanActivity;
+}
+
 /** Result of `POST /courses/validate`. */
 export interface PackageValidationReport {
   /** True when there are no `error`-severity issues. */
   valid: boolean;
+  /** What was validated; `cmi5` and `xapi` only with `accept: 'any'`. */
+  packageType: 'scorm' | 'cmi5' | 'xapi' | 'unknown';
   /** Only `scorm` can be uploaded as a course; others fail with `missing_manifest`. */
   contentType: PackageContentType;
   version: ScormVersion | string | null;
@@ -190,13 +211,26 @@ export interface PackageValidationReport {
   stats: {
     fileCount: number;
     totalBytes: number;
-    /** SCOs found in the default organization. */
+    /** SCOs (SCORM), AUs (cmi5) or launchable activities (xAPI) found. */
     launchableCount: number;
     /** HTML / JS files whose contents the engine scanned. */
     scannedFiles: number;
   };
   /** The parsed manifest, or null when it could not be parsed. */
   manifest: Record<string, unknown> | null;
+  /** The parsed `cmi5.xml` of a cmi5 package, or null. */
+  cmi5Structure: Record<string, unknown> | null;
+  /** The parsed `tincan.xml` of an xAPI package, or null. */
+  tincanPackage: TincanPackage | null;
+}
+
+export interface ValidateCourseOptions {
+  /**
+   * `scorm` (engine default) validates only what `uploadCourse` accepts;
+   * `any` also validates cmi5 and xAPI (Tin Can) packages.
+   */
+  accept?: 'scorm' | 'any' | undefined;
+  signal?: AbortSignal;
 }
 
 export interface UploadCourseOptions {
@@ -307,12 +341,13 @@ export class ResourceClient {
    * launch and resource files, runtime API compatibility, accessibility and
    * asset checks. Resolves with the report whether or not the package is valid.
    */
-  validateCourse(file: Blob, options?: { signal?: AbortSignal }): Promise<PackageValidationReport> {
+  validateCourse(file: Blob, options?: ValidateCourseOptions): Promise<PackageValidationReport> {
     const form = new FormData();
     form.append('file', file);
     return this.http.request<PackageValidationReport>({
       path: 'courses/validate',
       method: 'POST',
+      query: { accept: options?.accept },
       body: form,
       ...(options?.signal ? { signal: options.signal } : {}),
     });

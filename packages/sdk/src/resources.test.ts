@@ -152,6 +152,31 @@ describe('ResourceClient', () => {
     expect(res.errors[0]?.code).toBe('missing_launch_file');
   });
 
+  it('validates cmi5 and xAPI packages too with accept: any', async () => {
+    const launchActivity = { id: 'https://example.com/story', type: null, name: 'Story', description: null, launch: 'story.html' };
+    const report = {
+      valid: true,
+      packageType: 'xapi',
+      contentType: 'xapi',
+      version: null,
+      errors: [],
+      warnings: [],
+      info: [],
+      stats: { fileCount: 2, totalBytes: 20, launchableCount: 1, scannedFiles: 1 },
+      manifest: null,
+      cmi5Structure: null,
+      tincanPackage: { title: 'Story', activities: [launchActivity], launchActivity },
+    };
+    const fetchMock = vi.fn<FetchLike>(async () => jsonResponse(report));
+    const rc = new ResourceClient({ baseUrl: 'https://x/v1', apiKey: 'k', fetch: fetchMock, retries: 0 });
+
+    const res = await rc.validateCourse(new Blob(['zip-bytes']), { accept: 'any' });
+
+    expect(fetchMock.mock.calls[0]![0]).toBe('https://x/v1/courses/validate?accept=any');
+    expect(res.packageType).toBe('xapi');
+    expect(res.tincanPackage?.launchActivity.launch).toBe('story.html');
+  });
+
   it('surfaces HTTP errors', async () => {
     const fetchMock = vi.fn<FetchLike>(async () => jsonResponse({ code: 'course_not_found', message: 'nope' }, 404));
     const rc = new ResourceClient({ baseUrl: 'https://x/v1', fetch: fetchMock, retries: 0 });
