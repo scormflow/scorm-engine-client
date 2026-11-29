@@ -2728,6 +2728,153 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tincan/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tin Can courses */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Course list */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanCourseListResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Import a Tin Can package
+         * @description Accepts a ZIP with `tincan.xml` at its root; the engine hosts the files.
+         *     The first activity with a `<launch>` is the entry point, and a relative
+         *     launch URL must name a file in the package (`missing_launch_file`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        /** @description Override the course title. */
+                        title?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Course imported */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanCourse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /**
+                 * @description Invalid package: `invalid_package`, `missing_tincan_xml`,
+                 *     `malformed_xml`, `no_activities`, `invalid_activity`, `no_launch`
+                 *     or `missing_launch_file`.
+                 */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tincan/courses/{tincanCourseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+            };
+            cookie?: never;
+        };
+        /** Get a Tin Can course */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Course */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanCourse"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a Tin Can course and its hosted files */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks": {
         parameters: {
             query?: never;
@@ -4461,6 +4608,24 @@ export interface components {
             title: string;
             activities: components["schemas"]["TincanActivity"][];
             launchActivity: components["schemas"]["TincanActivity"];
+        };
+        TincanCourse: {
+            id: string;
+            title: string;
+            description: string | null;
+            /** @description Id (IRI) of the activity whose `<launch>` is the entry point. */
+            launchActivityId: string;
+            /** @description Package-relative (or absolute) launch URL, as declared in `tincan.xml`. */
+            launchUrl: string;
+            activities: components["schemas"]["TincanActivity"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        TincanCourseListResponse: {
+            data: components["schemas"]["TincanCourse"][];
+            pagination: components["schemas"]["Pagination"];
         };
         Attempt: {
             /** Format: uuid */
