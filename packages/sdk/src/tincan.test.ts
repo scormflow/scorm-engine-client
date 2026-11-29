@@ -1,0 +1,52 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { ScormClient } from './client.js';
+import { ScormHttpError } from './errors.js';
+import type { FetchLike } from './http/http-client.js';
+import { TincanClient } from './tincan.js';
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+}
+
+describe('TincanClient', () => {
+  it('hits the /tincan REST surface with the API key', async () => {
+    const fetchMock = vi.fn<FetchLike>(async () => jsonResponse({ id: 'c1' }));
+    const client = new TincanClient({ baseUrl: 'https://e/api/v1', apiKey: 'k', fetch: fetchMock, retries: 0 });
+
+    await client.listCourses();
+    await client.getCourse('c/1');
+    await client.importCourse(new Blob(['zip-bytes']), { title: 'Fire Safety' });
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await client.deleteCourse('c1');
+
+    const urls = fetchMock.mock.calls.map((c) => [c[1].method, c[0]]);
+    expect(urls).toEqual([
+      ['GET', 'https://e/api/v1/tincan/courses'],
+      ['GET', 'https://e/api/v1/tincan/courses/c%2F1'],
+      ['POST', 'https://e/api/v1/tincan/courses'],
+      ['DELETE', 'https://e/api/v1/tincan/courses/c1'],
+    ]);
+    const form = fetchMock.mock.calls[2]![1].body as FormData;
+    expect(form.get('title')).toBe('Fire Safety');
+    expect(form.get('file')).toBeInstanceOf(Blob);
+    expect((fetchMock.mock.calls[0]![1].headers as Record<string, string>)['X-API-Key']).toBe('k');
+  });
+
+  it('surfaces a rejected package as a ScormHttpError with the engine code', async () => {
+    const fetchMock = vi.fn<FetchLike>(async () =>
+      jsonResponse({ code: 'missing_launch_file', message: "Launch file 'index_lms.html' is not in the package" }, 422),
+    );
+    const client = new TincanClient({ baseUrl: 'https://e/api/v1', fetch: fetchMock, retries: 0 });
+
+    const err = await client.importCourse(new Blob(['zip-bytes'])).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ScormHttpError);
+    expect(err).toMatchObject({ status: 422, code: 'missing_launch_file' });
+  });
+
+  it('is exposed on ScormClient sharing its HttpClient', () => {
+    const client = new ScormClient({ baseUrl: 'https://e/api/v1' });
+    expect(client.tincan).toBeInstanceOf(TincanClient);
+    expect(client.tincan.http).toBe(client.http);
+  });
+});
