@@ -44,6 +44,34 @@ describe('TincanClient', () => {
     expect(err).toMatchObject({ status: 422, code: 'missing_launch_file' });
   });
 
+  it('posts a launch with the learner and optional registration', async () => {
+    const result = {
+      url: 'https://e/api/v1/tincan/content/t/story.html?endpoint=x&auth=Basic%20y',
+      registration: '6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7',
+      expiresAt: '2026-12-01T12:00:00.000Z',
+    };
+    const fetchMock = vi.fn<FetchLike>(async () => jsonResponse(result));
+    const client = new TincanClient({ baseUrl: 'https://e/api/v1', fetch: fetchMock, retries: 0 });
+
+    expect(await client.launch('c/1', { learnerId: 'u-42', registration: result.registration })).toEqual(result);
+    await client.launch('c1', { actor: { mbox: 'mailto:ada@example.com' } });
+
+    expect(fetchMock.mock.calls.map((c) => [c[1].method, c[0], JSON.parse(c[1].body as string)])).toEqual([
+      ['POST', 'https://e/api/v1/tincan/courses/c%2F1/launch', { learnerId: 'u-42', registration: result.registration }],
+      ['POST', 'https://e/api/v1/tincan/courses/c1/launch', { actor: { mbox: 'mailto:ada@example.com' } }],
+    ]);
+  });
+
+  it('surfaces a bad registration as a ScormHttpError', async () => {
+    const fetchMock = vi.fn<FetchLike>(async () =>
+      jsonResponse({ code: 'invalid_registration', message: 'registration must be a UUID' }, 400),
+    );
+    const client = new TincanClient({ baseUrl: 'https://e/api/v1', fetch: fetchMock, retries: 0 });
+
+    const err = await client.launch('c1', { learnerId: 'u-42', registration: 'attempt-1' }).catch((e: unknown) => e);
+    expect(err).toMatchObject({ status: 400, code: 'invalid_registration' });
+  });
+
   it('is exposed on ScormClient sharing its HttpClient', () => {
     const client = new ScormClient({ baseUrl: 'https://e/api/v1' });
     expect(client.tincan).toBeInstanceOf(TincanClient);
