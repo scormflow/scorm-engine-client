@@ -135,7 +135,13 @@ export type {
 } from './cmi5.js';
 
 export { TincanClient } from './tincan.js';
-export type { TincanCourse, TincanCourseList, TincanLaunchRequest, TincanLaunchResult } from './tincan.js';
+export type {
+  TincanCourse,
+  TincanCourseList,
+  TincanLaunchRequest,
+  TincanLaunchResult,
+  TincanRegistration,
+} from './tincan.js';
 
 export {
   constructWebhookEvent,
