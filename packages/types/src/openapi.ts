@@ -2951,11 +2951,16 @@ export interface paths {
          * @description Every registration with non-voided statements about the course's
          *     activities, most recently active first, each summarized as in
          *     `GET /tincan/courses/{tincanCourseId}/registrations/{registration}`.
-         *     Registrations launched but never reported to are not listed.
+         *     Registrations launched but never reported to are not listed. With
+         *     `agent` or `learnerId`, only that learner's statements count.
          */
         get: {
             parameters: {
                 query?: {
+                    /** @description JSON-encoded xAPI Agent. Either this or `learnerId`. */
+                    agent?: string;
+                    /** @description Matches the account actor `POST /tincan/courses/{tincanCourseId}/launch` builds from `learnerId`. */
+                    learnerId?: string;
                     limit?: number;
                 };
                 header?: never;
@@ -2975,6 +2980,7 @@ export interface paths {
                         "application/json": components["schemas"]["TincanRegistrationListResponse"];
                     };
                 };
+                400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
             };
