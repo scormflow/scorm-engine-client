@@ -108,14 +108,19 @@ export class TincanClient {
   /**
    * Registrations that have statements, most recently active first (default 50,
    * at most 100). A launch the content never reported to is not listed.
+   * `actor` or `learnerId` narrows it to one learner.
    */
   listRegistrations(
     courseId: string,
-    query: { limit?: number } = {},
+    query: { actor?: XapiAgent; learnerId?: string; limit?: number } = {},
     options?: Signal,
   ): Promise<TincanRegistrationList> {
     return this.http.get<TincanRegistrationList>(`tincan/courses/${enc(courseId)}/registrations`, {
-      query: { limit: query.limit },
+      query: {
+        agent: query.actor ? JSON.stringify(query.actor) : undefined,
+        learnerId: query.learnerId,
+        limit: query.limit,
+      },
       ...sig(options),
     });
   }
