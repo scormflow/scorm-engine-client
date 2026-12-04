@@ -226,6 +226,12 @@ statements, most recently active first (`limit` defaults to 50, at most 100):
 const { data, pagination } = await client.tincan.listRegistrations(course.id, { limit: 20 });
 ```
 
+Pass `actor` or `learnerId` (as for `launch()`) to list one learner's registrations:
+
+```ts
+const mine = await client.tincan.listRegistrations(course.id, { learnerId: 'u-42' });
+```
+
 ## Webhooks
 
 **Manage endpoints — `client.webhooks`** (or a standalone `WebhooksClient`):
