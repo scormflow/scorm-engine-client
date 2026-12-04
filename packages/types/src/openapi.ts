@@ -2937,6 +2937,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tincan/courses/{tincanCourseId}/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * List a course's registrations
+         * @description Every registration with non-voided statements about the course's
+         *     activities, most recently active first, each summarized as in
+         *     `GET /tincan/courses/{tincanCourseId}/registrations/{registration}`.
+         *     Registrations launched but never reported to are not listed.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Registrations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanRegistrationListResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tincan/courses/{tincanCourseId}/registrations/{registration}": {
         parameters: {
             query?: never;
@@ -4852,6 +4902,10 @@ export interface components {
             firstStatementAt: string;
             /** Format: date-time */
             lastStatementAt: string;
+        };
+        TincanRegistrationListResponse: {
+            data: components["schemas"]["TincanRegistration"][];
+            pagination: components["schemas"]["Pagination"];
         };
         Attempt: {
             /** Format: uuid */
