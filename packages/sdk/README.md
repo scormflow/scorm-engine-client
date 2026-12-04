@@ -37,7 +37,7 @@ namespaces:
 | `client.analytics` | `overview()`, `course(id)`, `learner(id)` |
 | `client.xapi` | the built-in LRS — see [xAPI](#xapi) |
 | `client.cmi5` | cmi5 courses, registrations, launch, waive, learner preferences — see [cmi5](#cmi5) |
-| `client.tincan` | xAPI (Tin Can) package import, list, delete, launch, registration progress — see [xAPI (Tin Can) packages](#xapi-tin-can-packages) |
+| `client.tincan` | xAPI (Tin Can) package import, list, delete, launch, registrations and their progress — see [xAPI (Tin Can) packages](#xapi-tin-can-packages) |
 | `client.webhooks` | webhook endpoints, test events, delivery log — see [Webhooks](#webhooks) |
 | `client.certificates` | completion certificates, PDFs, revocation, public verification — see [Certificates](#certificates) |
 | `client.events` | the live event stream (Server-Sent Events) — see [Live events](#live-events) |
@@ -217,6 +217,13 @@ about the launch activity; a registration with no statements yet is a
 
 ```ts
 const { completed, success, score } = await client.tincan.getRegistration(course.id, registration);
+```
+
+`listRegistrations()` returns the same summary for every registration with
+statements, most recently active first (`limit` defaults to 50, at most 100):
+
+```ts
+const { data, pagination } = await client.tincan.listRegistrations(course.id, { limit: 20 });
 ```
 
 ## Webhooks
