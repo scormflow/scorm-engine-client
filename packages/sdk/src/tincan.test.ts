@@ -123,6 +123,21 @@ describe('TincanClient', () => {
     expect(urls[1]!.search).toBe('?learnerId=u-42&limit=5');
   });
 
+  it('revokes a registration and surfaces one never launched as a 404', async () => {
+    const registration = '6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7';
+    const fetchMock = vi
+      .fn<FetchLike>()
+      .mockResolvedValueOnce(jsonResponse({ registration, revoked: 2 }))
+      .mockResolvedValueOnce(jsonResponse({ code: 'registration_not_found', message: 'No launches for this registration' }, 404));
+    const client = new TincanClient({ baseUrl: 'https://e/api/v1', fetch: fetchMock, retries: 0 });
+
+    expect(await client.revokeRegistration('c/1', registration)).toEqual({ registration, revoked: 2 });
+    expect(fetchMock.mock.calls[0]![0]).toBe(`https://e/api/v1/tincan/courses/c%2F1/registrations/${registration}/revoke`);
+    expect(fetchMock.mock.calls[0]![1].method).toBe('POST');
+    const err = await client.revokeRegistration('c1', registration).catch((e: unknown) => e);
+    expect(err).toMatchObject({ status: 404, code: 'registration_not_found' });
+  });
+
   it('is exposed on ScormClient sharing its HttpClient', () => {
     const client = new ScormClient({ baseUrl: 'https://e/api/v1' });
     expect(client.tincan).toBeInstanceOf(TincanClient);
