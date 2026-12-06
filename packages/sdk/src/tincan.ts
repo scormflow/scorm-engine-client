@@ -141,7 +141,8 @@ export class TincanClient {
 
   /**
    * Revoke every open launch of a registration: the LRS answers their `auth`
-   * tokens with `401 invalid_session`. Launching it again issues a new token.
+   * tokens with `401 invalid_session` and its content URLs stop loading.
+   * Launching it again issues a new token.
    * `404 registration_not_found` if it was never launched.
    */
   revokeRegistration(courseId: string, registration: string, options?: Signal): Promise<TincanRevokeResult> {

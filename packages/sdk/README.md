@@ -233,7 +233,8 @@ const mine = await client.tincan.listRegistrations(course.id, { learnerId: 'u-42
 ```
 
 `revokeRegistration()` cuts off every open launch of a registration: the LRS
-answers their `auth` tokens with `401 invalid_session`. Statements already sent
+answers their `auth` tokens with `401 invalid_session` and the engine stops
+serving the package at their launch URLs. Statements already sent
 are kept, and launching the registration again issues a new token:
 
 ```ts
