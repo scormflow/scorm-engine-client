@@ -3060,6 +3060,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tincan/courses/{tincanCourseId}/registrations/{registration}/launches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+                registration: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * List a registration's launches
+         * @description Every launch of the registration, newest first, including revoked
+         *     ones. Unlike the progress endpoint it answers as soon as the
+         *     registration is launched, before the content sends a statement.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                    registration: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Launches */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanLaunchListResponse"];
+                    };
+                };
+                /** @description `invalid_registration`. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description `course_not_found`, or `registration_not_found` when it was never launched. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tincan/courses/{tincanCourseId}/registrations/{registration}/revoke": {
         parameters: {
             query?: never;
@@ -4986,6 +5052,22 @@ export interface components {
             registration: string;
             /** @description Launches revoked by this call; 0 when they already were. */
             revoked: number;
+        };
+        TincanLaunch: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the launch's `auth` and content tokens expire.
+             */
+            expiresAt: string;
+            /** Format: date-time */
+            revokedAt: string | null;
+        };
+        TincanLaunchListResponse: {
+            data: components["schemas"]["TincanLaunch"][];
         };
         Attempt: {
             /** Format: uuid */
