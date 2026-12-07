@@ -37,7 +37,7 @@ namespaces:
 | `client.analytics` | `overview()`, `course(id)`, `learner(id)` |
 | `client.xapi` | the built-in LRS — see [xAPI](#xapi) |
 | `client.cmi5` | cmi5 courses, registrations, launch, waive, learner preferences — see [cmi5](#cmi5) |
-| `client.tincan` | xAPI (Tin Can) package import, list, delete, launch, registrations, their progress and revocation — see [xAPI (Tin Can) packages](#xapi-tin-can-packages) |
+| `client.tincan` | xAPI (Tin Can) package import, list, delete, launch, registrations, their progress, launches and revocation — see [xAPI (Tin Can) packages](#xapi-tin-can-packages) |
 | `client.webhooks` | webhook endpoints, test events, delivery log — see [Webhooks](#webhooks) |
 | `client.certificates` | completion certificates, PDFs, revocation, public verification — see [Certificates](#certificates) |
 | `client.events` | the live event stream (Server-Sent Events) — see [Live events](#live-events) |
@@ -239,6 +239,14 @@ are kept, and launching the registration again issues a new token:
 
 ```ts
 const { revoked } = await client.tincan.revokeRegistration(course.id, registration);
+```
+
+`listLaunches()` returns every launch of a registration, newest first, with
+`revokedAt` set on revoked ones. Unlike `getRegistration()` it answers before
+the content has sent a statement:
+
+```ts
+const { data: launches } = await client.tincan.listLaunches(course.id, registration);
 ```
 
 ## Webhooks
