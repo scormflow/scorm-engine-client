@@ -62,6 +62,18 @@ export interface TincanRegistrationList {
   pagination: { nextCursor: string | null; hasMore: boolean };
 }
 
+export interface TincanLaunch {
+  id: string;
+  createdAt: string;
+  /** When the launch's `auth` and content tokens expire. */
+  expiresAt: string;
+  revokedAt: string | null;
+}
+
+export interface TincanLaunchList {
+  data: TincanLaunch[];
+}
+
 export interface TincanRevokeResult {
   registration: string;
   /** Launches revoked by this call; 0 when they already were. */
@@ -135,6 +147,18 @@ export class TincanClient {
   getRegistration(courseId: string, registration: string, options?: Signal): Promise<TincanRegistration> {
     return this.http.get<TincanRegistration>(
       `tincan/courses/${enc(courseId)}/registrations/${enc(registration)}`,
+      sig(options),
+    );
+  }
+
+  /**
+   * Every launch of a registration, newest first, revoked ones included.
+   * Answers as soon as it is launched, before the content sends a statement.
+   * `404 registration_not_found` if it was never launched.
+   */
+  listLaunches(courseId: string, registration: string, options?: Signal): Promise<TincanLaunchList> {
+    return this.http.get<TincanLaunchList>(
+      `tincan/courses/${enc(courseId)}/registrations/${enc(registration)}/launches`,
       sig(options),
     );
   }
