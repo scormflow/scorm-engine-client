@@ -123,6 +123,35 @@ describe('TincanClient', () => {
     expect(urls[1]!.search).toBe('?learnerId=u-42&limit=5');
   });
 
+  it('lists unstarted registrations with the same filters and surfaces a bad agent as a 400', async () => {
+    const unstarted = {
+      registration: '6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7',
+      courseId: 'c/1',
+      actorIfi: 'mbox:mailto:ada@example.com',
+      launchCount: 2,
+      firstLaunchedAt: '2026-12-01T09:00:00.000Z',
+      lastLaunchedAt: '2026-12-01T10:00:00.000Z',
+    };
+    const page = { data: [unstarted], pagination: { nextCursor: null, hasMore: false } };
+    const fetchMock = vi
+      .fn<FetchLike>()
+      .mockResolvedValueOnce(jsonResponse(page))
+      .mockResolvedValueOnce(jsonResponse(page))
+      .mockResolvedValueOnce(jsonResponse({ code: 'invalid_actor', message: 'agent must be an identified xAPI Agent' }, 400));
+    const client = new TincanClient({ baseUrl: 'https://e/api/v1', fetch: fetchMock, retries: 0 });
+
+    expect(await client.listUnstartedRegistrations('c/1')).toEqual(page);
+    await client.listUnstartedRegistrations('c1', { learnerId: 'u-42', limit: 5 });
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
+      'https://e/api/v1/tincan/courses/c%2F1/unstarted-registrations',
+      'https://e/api/v1/tincan/courses/c1/unstarted-registrations?learnerId=u-42&limit=5',
+    ]);
+    const actor = { mbox: 'mailto:ada@example.com' };
+    const err = await client.listUnstartedRegistrations('c1', { actor }).catch((e: unknown) => e);
+    expect(err).toMatchObject({ status: 400, code: 'invalid_actor' });
+    expect(JSON.parse(new URL(fetchMock.mock.calls[2]![0] as string).searchParams.get('agent')!)).toEqual(actor);
+  });
+
   it('revokes a registration and surfaces one never launched as a 404', async () => {
     const registration = '6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7';
     const fetchMock = vi
