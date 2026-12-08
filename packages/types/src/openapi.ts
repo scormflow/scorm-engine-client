@@ -2952,7 +2952,8 @@ export interface paths {
          * @description Every registration with non-voided statements about the course's
          *     activities, most recently active first, each summarized as in
          *     `GET /tincan/courses/{tincanCourseId}/registrations/{registration}`.
-         *     Registrations launched but never reported to are not listed. With
+         *     Registrations launched but never reported to are not listed; see
+         *     `GET /tincan/courses/{tincanCourseId}/unstarted-registrations`. With
          *     `agent` or `learnerId`, only that learner's statements count.
          */
         get: {
@@ -2979,6 +2980,62 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["TincanRegistrationListResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tincan/courses/{tincanCourseId}/unstarted-registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * List registrations that were launched but never reported to
+         * @description Registrations with at least one launch and no non-voided statement
+         *     about the course's activities, most recently launched first. A
+         *     registration leaves this list with its first such statement, even if
+         *     its launches are revoked afterwards. With `agent` or `learnerId`, only
+         *     launches issued to that learner count.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description JSON-encoded xAPI Agent. Either this or `learnerId`. */
+                    agent?: string;
+                    /** @description Matches the account actor `POST /tincan/courses/{tincanCourseId}/launch` builds from `learnerId`. */
+                    learnerId?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Unstarted registrations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanUnstartedRegistrationListResponse"];
                     };
                 };
                 400: components["responses"]["BadRequest"];
@@ -5045,6 +5102,26 @@ export interface components {
         };
         TincanRegistrationListResponse: {
             data: components["schemas"]["TincanRegistration"][];
+            pagination: components["schemas"]["Pagination"];
+        };
+        TincanUnstartedRegistration: {
+            /** Format: uuid */
+            registration: string;
+            courseId: string;
+            /**
+             * @description Inverse-functional identifier of the learner the latest launch was
+             *     issued to, e.g. `mbox:mailto:ada@example.com` or
+             *     `account:<homePage>|<name>`.
+             */
+            actorIfi: string;
+            launchCount: number;
+            /** Format: date-time */
+            firstLaunchedAt: string;
+            /** Format: date-time */
+            lastLaunchedAt: string;
+        };
+        TincanUnstartedRegistrationListResponse: {
+            data: components["schemas"]["TincanUnstartedRegistration"][];
             pagination: components["schemas"]["Pagination"];
         };
         TincanRevokeResponse: {
