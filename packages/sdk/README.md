@@ -249,6 +249,15 @@ the content has sent a statement:
 const { data: launches } = await client.tincan.listLaunches(course.id, registration);
 ```
 
+`listUnstartedRegistrations()` lists the registrations `listRegistrations()`
+leaves out: launched, but the content has not sent a statement about the
+course yet. Each entry carries the learner's IFI and its launch count, and it
+takes the same `actor` / `learnerId` / `limit` filters:
+
+```ts
+const { data: unstarted } = await client.tincan.listUnstartedRegistrations(course.id, { learnerId: 'u-42' });
+```
+
 ## Webhooks
 
 **Manage endpoints — `client.webhooks`** (or a standalone `WebhooksClient`):
