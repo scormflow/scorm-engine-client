@@ -2938,6 +2938,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tincan/courses/{tincanCourseId}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Course-wide registration totals
+         * @description Counts over every registration of the course, as listed by
+         *     `GET /tincan/courses/{tincanCourseId}/registrations` and
+         *     `GET /tincan/courses/{tincanCourseId}/unstarted-registrations`, with
+         *     their outcomes and mean score.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Course summary */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanCourseSummary"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tincan/courses/{tincanCourseId}/registrations": {
         parameters: {
             query?: never;
@@ -5103,6 +5151,22 @@ export interface components {
         TincanRegistrationListResponse: {
             data: components["schemas"]["TincanRegistration"][];
             pagination: components["schemas"]["Pagination"];
+        };
+        TincanCourseSummary: {
+            courseId: string;
+            /** @description Registrations with non-voided statements about the course's activities. */
+            registrations: number;
+            /** @description Launched registrations with no such statement yet. */
+            unstartedRegistrations: number;
+            completed: number;
+            /** @description Registrations whose `success` is true. */
+            passed: number;
+            /** @description Registrations whose `success` is false. */
+            failed: number;
+            /** @description Mean of the registrations' `score`; null when none reported one. */
+            averageScore: number | null;
+            /** Format: date-time */
+            lastStatementAt: string | null;
         };
         TincanUnstartedRegistration: {
             /** Format: uuid */
