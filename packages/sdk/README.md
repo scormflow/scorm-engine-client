@@ -266,6 +266,12 @@ mean of their scores (`null` until one reports a score):
 const { registrations, unstartedRegistrations, passed, averageScore } = await client.tincan.getSummary(course.id);
 ```
 
+Pass `{ learnerId }` or `{ actor }` to total one learner's registrations only:
+
+```ts
+const mine = await client.tincan.getSummary(course.id, { learnerId: 'u-42' });
+```
+
 ## Webhooks
 
 **Manage endpoints — `client.webhooks`** (or a standalone `WebhooksClient`):
