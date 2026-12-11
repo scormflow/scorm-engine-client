@@ -37,6 +37,7 @@ namespaces:
 | `client.analytics` | `overview()`, `course(id)`, `learner(id)` |
 | `client.xapi` | the built-in LRS — see [xAPI](#xapi) |
 | `client.cmi5` | cmi5 courses, registrations, launch, waive, learner preferences — see [cmi5](#cmi5) |
+| `client.tincan` | xAPI (Tin Can) package import, list, delete, launch, registrations, their progress, launches and revocation — see [xAPI (Tin Can) packages](#xapi-tin-can-packages) |
 | `client.webhooks` | webhook endpoints, test events, delivery log — see [Webhooks](#webhooks) |
 | `client.certificates` | completion certificates, PDFs, revocation, public verification — see [Certificates](#certificates) |
 | `client.events` | the live event stream (Server-Sent Events) — see [Live events](#live-events) |
@@ -175,6 +176,95 @@ await au.terminate();
 The session refuses, client-side, what the LMS would reject: moveOn verbs
 outside Normal mode, a repeated `completed` / `passed`, a `passed` score below
 the masteryScore, and anything after `terminate()`.
+
+## xAPI (Tin Can) packages
+
+**`client.tincan`** (or a standalone `TincanClient`) imports ZIPs that carry a
+`tincan.xml` instead of an `imsmanifest.xml`:
+
+```ts
+const report = await client.courses.validate(zipFile, { accept: 'any' }); // packageType: 'xapi'
+const course = await client.tincan.importCourse(zipFile, { title: 'Fire Safety' });
+course.launchActivityId; // the activity whose <launch> is the entry point
+course.launchUrl; // 'story.html'
+
+await client.tincan.listCourses();
+await client.tincan.deleteCourse(course.id);
+```
+
+A relative launch URL must name a file in the package, or the import fails
+with `422 missing_launch_file`.
+
+`launch()` returns a URL in the Tin Can launch convention (`endpoint`, `auth`,
+`actor`, `registration`, `activity_id`), with engine-hosted files served from
+`/tincan/content/<token>/…`:
+
+```ts
+const { url, registration } = await client.tincan.launch(course.id, { learnerId: 'u-42' });
+window.open(url);
+// later, resume the same registration
+await client.tincan.launch(course.id, { learnerId: 'u-42', registration });
+```
+
+The `auth` token only reaches the built-in LRS for that learner and
+registration: statements about anyone else, or in another registration, are a
+`403`.
+
+`getRegistration()` reads a registration's progress from its statements.
+`completed`, `success` (`passed` / `failed`) and `score` come from statements
+about the launch activity; a registration with no statements yet is a
+`404 registration_not_found`:
+
+```ts
+const { completed, success, score } = await client.tincan.getRegistration(course.id, registration);
+```
+
+`listRegistrations()` returns the same summary for every registration with
+statements, most recently active first (`limit` defaults to 50, at most 100):
+
+```ts
+const { data, pagination } = await client.tincan.listRegistrations(course.id, { limit: 20 });
+```
+
+Pass `actor` or `learnerId` (as for `launch()`) to list one learner's registrations:
+
+```ts
+const mine = await client.tincan.listRegistrations(course.id, { learnerId: 'u-42' });
+```
+
+`revokeRegistration()` cuts off every open launch of a registration: the LRS
+answers their `auth` tokens with `401 invalid_session` and the engine stops
+serving the package at their launch URLs. Statements already sent
+are kept, and launching the registration again issues a new token:
+
+```ts
+const { revoked } = await client.tincan.revokeRegistration(course.id, registration);
+```
+
+`listLaunches()` returns every launch of a registration, newest first, with
+`revokedAt` set on revoked ones. Unlike `getRegistration()` it answers before
+the content has sent a statement:
+
+```ts
+const { data: launches } = await client.tincan.listLaunches(course.id, registration);
+```
+
+`listUnstartedRegistrations()` lists the registrations `listRegistrations()`
+leaves out: launched, but the content has not sent a statement about the
+course yet. Each entry carries the learner's IFI and its launch count, and it
+takes the same `actor` / `learnerId` / `limit` filters:
+
+```ts
+const { data: unstarted } = await client.tincan.listUnstartedRegistrations(course.id, { learnerId: 'u-42' });
+```
+
+`getSummary()` totals a course: how many registrations have statements and
+how many are still unstarted, how many completed, passed and failed, and the
+mean of their scores (`null` until one reports a score):
+
+```ts
+const { registrations, unstartedRegistrations, passed, averageScore } = await client.tincan.getSummary(course.id);
+```
 
 ## Webhooks
 

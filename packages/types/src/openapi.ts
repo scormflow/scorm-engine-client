@@ -392,7 +392,10 @@ export interface paths {
                     };
                 };
                 400: components["responses"]["BadRequest"];
-                /** @description Invalid SCORM package (malformed ZIP or manifest) */
+                /**
+                 * @description Invalid SCORM package (malformed ZIP or manifest). For `missing_manifest`,
+                 *     `details.contentType` (a `ContentType`) says what the archive holds instead.
+                 */
                 422: {
                     headers: {
                         [name: string]: unknown;
@@ -703,10 +706,19 @@ export interface paths {
          *     `valid` is false only when there are `error`-severity issues; warnings
          *     and info never block an upload. The same checks run offline with
          *     `npx @scormflow/server validate course.zip`.
+         *
+         *     With `accept=any`, cmi5 (`cmi5.xml`) and xAPI / Tin Can (`tincan.xml`)
+         *     packages are validated too instead of failing with `missing_manifest`.
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    /**
+                     * @description `scorm` accepts only what `POST /courses` imports; `any` also validates
+                     *     cmi5 and xAPI packages.
+                     */
+                    accept?: "scorm" | "any";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -727,6 +739,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ValidationReport"];
+                    };
+                };
+                /** @description `accept` is not `scorm` or `any` */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
             };
@@ -2707,6 +2728,625 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tincan/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tin Can courses */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Course list */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanCourseListResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Import a Tin Can package
+         * @description Accepts a ZIP with `tincan.xml` at its root; the engine hosts the files.
+         *     The first activity with a `<launch>` is the entry point, and a relative
+         *     launch URL must name a file in the package (`missing_launch_file`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        /** @description Override the course title. */
+                        title?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Course imported */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanCourse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                /**
+                 * @description Invalid package: `invalid_package`, `missing_tincan_xml`,
+                 *     `malformed_xml`, `no_activities`, `invalid_activity`, `no_launch`
+                 *     or `missing_launch_file`.
+                 */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tincan/courses/{tincanCourseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+            };
+            cookie?: never;
+        };
+        /** Get a Tin Can course */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Course */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanCourse"];
+                    };
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** Delete a Tin Can course and its hosted files */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tincan/courses/{tincanCourseId}/launch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Launch a Tin Can course for a learner
+         * @description Returns a launch URL in the Tin Can launch convention. Its `auth`
+         *     parameter only reaches the built-in LRS for this learner and
+         *     registration: statements about another actor or in another registration,
+         *     and voiding statements from another registration, are a `403`, and
+         *     statement queries are pinned to the registration. Once the launch is
+         *     revoked, the LRS answers it with `401 invalid_session`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TincanLaunchRequest"];
+                };
+            };
+            responses: {
+                /** @description Launch URL */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanLaunchResponse"];
+                    };
+                };
+                /** @description `invalid_request`, `invalid_actor` or `invalid_registration`. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tincan/courses/{tincanCourseId}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Course-wide registration totals
+         * @description Counts over every registration of the course, as listed by
+         *     `GET /tincan/courses/{tincanCourseId}/registrations` and
+         *     `GET /tincan/courses/{tincanCourseId}/unstarted-registrations`, with
+         *     their outcomes and mean score.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Course summary */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanCourseSummary"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tincan/courses/{tincanCourseId}/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * List a course's registrations
+         * @description Every registration with non-voided statements about the course's
+         *     activities, most recently active first, each summarized as in
+         *     `GET /tincan/courses/{tincanCourseId}/registrations/{registration}`.
+         *     Registrations launched but never reported to are not listed; see
+         *     `GET /tincan/courses/{tincanCourseId}/unstarted-registrations`. With
+         *     `agent` or `learnerId`, only that learner's statements count.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description JSON-encoded xAPI Agent. Either this or `learnerId`. */
+                    agent?: string;
+                    /** @description Matches the account actor `POST /tincan/courses/{tincanCourseId}/launch` builds from `learnerId`. */
+                    learnerId?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Registrations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanRegistrationListResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tincan/courses/{tincanCourseId}/unstarted-registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * List registrations that were launched but never reported to
+         * @description Registrations with at least one launch and no non-voided statement
+         *     about the course's activities, most recently launched first. A
+         *     registration leaves this list with its first such statement, even if
+         *     its launches are revoked afterwards. With `agent` or `learnerId`, only
+         *     launches issued to that learner count.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description JSON-encoded xAPI Agent. Either this or `learnerId`. */
+                    agent?: string;
+                    /** @description Matches the account actor `POST /tincan/courses/{tincanCourseId}/launch` builds from `learnerId`. */
+                    learnerId?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Unstarted registrations */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanUnstartedRegistrationListResponse"];
+                    };
+                };
+                400: components["responses"]["BadRequest"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tincan/courses/{tincanCourseId}/registrations/{registration}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+                registration: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a registration's progress
+         * @description Read from the non-voided statements in the registration whose object
+         *     is one of the course's activities. Completion, success and score come
+         *     from statements about the launch activity; the latest one wins.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                    registration: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Registration progress */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanRegistration"];
+                    };
+                };
+                /** @description `invalid_registration`. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description `course_not_found`, or `registration_not_found` when it has no statements yet. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tincan/courses/{tincanCourseId}/registrations/{registration}/launches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+                registration: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * List a registration's launches
+         * @description Every launch of the registration, newest first, including revoked
+         *     ones. Unlike the progress endpoint it answers as soon as the
+         *     registration is launched, before the content sends a statement.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                    registration: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Launches */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanLaunchListResponse"];
+                    };
+                };
+                /** @description `invalid_registration`. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description `course_not_found`, or `registration_not_found` when it was never launched. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tincan/courses/{tincanCourseId}/registrations/{registration}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+                registration: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a registration's launches
+         * @description Revokes every open launch of the registration: the LRS refuses their
+         *     `auth` tokens from then on with `401 invalid_session`, and their
+         *     content URLs answer `401`. Statements already stored are kept. Launching the registration again issues a
+         *     new token; revoking twice revokes nothing more.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                    registration: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Launches revoked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanRevokeResponse"];
+                    };
+                };
+                /** @description `invalid_registration`. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description `course_not_found`, or `registration_not_found` when it was never launched. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tincan/content/{token}/{path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Content token minted into the launch URL; it stops working once the launch is revoked. */
+                token: string;
+                /** @description File path inside the package. */
+                path: string;
+            };
+            cookie?: never;
+        };
+        /** Stream a file from an engine-hosted Tin Can package (content-facing) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Content token minted into the launch URL; it stops working once the launch is revoked. */
+                    token: string;
+                    /** @description File path inside the package. */
+                    path: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description File contents */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks": {
         parameters: {
             query?: never;
@@ -4365,7 +5005,8 @@ export interface components {
              * @description Stable machine-readable code. Errors: `malformed_zip`, `missing_manifest`,
              *     `manifest_not_at_root`, `malformed_manifest`, `no_scos`, `unknown_version`,
              *     `unsafe_path`, `duplicate_identifier`, `broken_identifierref`,
-             *     `missing_launch_file`, `too_large`. Warnings: `missing_resource_file`,
+             *     `missing_launch_file`, `too_large`, and for xAPI packages `no_activities`,
+             *     `invalid_activity`, `no_launch`. Warnings: `invalid_activity_id`, `missing_resource_file`,
              *     `path_case_mismatch`, `broken_dependency`, `sco_without_href`,
              *     `default_organization_missing`, `mastery_score_out_of_range`,
              *     `runtime_api_mismatch`, `cmi_element_version_mismatch`, `a11y_missing_lang`,
@@ -4384,9 +5025,25 @@ export interface components {
             /** @description Package-relative file the issue is about, when there is one. */
             path: string | null;
         };
+        /**
+         * @description What the archive holds, judged by the descriptor at its root (checked in
+         *     this order): `imsmanifest.xml` → `scorm`, `cmi5.xml` → `cmi5`,
+         *     `tincan.xml` → `xapi`, `h5p.json` → `h5p`, `index.html` / `index.htm` →
+         *     `html`. Only `scorm` packages are accepted by `POST /courses` and `cmi5`
+         *     by `POST /cmi5/courses`; the others fail validation with `missing_manifest`.
+         * @enum {string}
+         */
+        ContentType: "scorm" | "cmi5" | "xapi" | "h5p" | "html" | "unknown";
         ValidationReport: {
             /** @description True when there are no `error`-severity issues. */
             valid: boolean;
+            /**
+             * @description The kind of package that was validated. `cmi5` and `xapi` only with
+             *     `accept=any`; `unknown` when there was nothing it could validate.
+             * @enum {string}
+             */
+            packageType: "scorm" | "cmi5" | "xapi" | "unknown";
+            contentType: components["schemas"]["ContentType"];
             version: components["schemas"]["ScormVersion"] | null;
             errors: components["schemas"]["ValidationIssue"][];
             warnings: components["schemas"]["ValidationIssue"][];
@@ -4394,7 +5051,7 @@ export interface components {
             stats: {
                 fileCount: number;
                 totalBytes: number;
-                /** @description SCOs found in the default organization. */
+                /** @description SCOs found in the default organization, AUs (cmi5) or launchable activities (xAPI). */
                 launchableCount: number;
                 /** @description HTML / JS files whose contents were scanned (each ≤ 2 MiB). */
                 scannedFiles: number;
@@ -4403,6 +5060,155 @@ export interface components {
             manifest: {
                 [key: string]: unknown;
             } | null;
+            /** @description The parsed `cmi5.xml` of a cmi5 package, or null. */
+            cmi5Structure: {
+                [key: string]: unknown;
+            } | null;
+            /** @description The parsed `tincan.xml` of an xAPI package, or null. */
+            tincanPackage: components["schemas"]["TincanPackage"] | null;
+        };
+        TincanActivity: {
+            /** @description Activity id (IRI) the content uses as the statement object. */
+            id: string;
+            type: string | null;
+            name: string | null;
+            description: string | null;
+            /** @description Package-relative (or absolute) launch URL, for launchable activities. */
+            launch: string | null;
+        };
+        TincanPackage: {
+            title: string;
+            activities: components["schemas"]["TincanActivity"][];
+            launchActivity: components["schemas"]["TincanActivity"];
+        };
+        TincanCourse: {
+            id: string;
+            title: string;
+            description: string | null;
+            /** @description Id (IRI) of the activity whose `<launch>` is the entry point. */
+            launchActivityId: string;
+            /** @description Package-relative (or absolute) launch URL, as declared in `tincan.xml`. */
+            launchUrl: string;
+            activities: components["schemas"]["TincanActivity"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        TincanCourseListResponse: {
+            data: components["schemas"]["TincanCourse"][];
+            pagination: components["schemas"]["Pagination"];
+        };
+        /** @description Identify the learner with either a full `actor` or a `learnerId`. */
+        TincanLaunchRequest: {
+            actor?: components["schemas"]["XapiAgent"];
+            /** @description Shorthand for an Agent account on `XAPI_AUTHORITY_HOMEPAGE`. */
+            learnerId?: string;
+            learnerName?: string;
+            /**
+             * Format: uuid
+             * @description Resume this registration; a new one is minted when omitted.
+             */
+            registration?: string;
+        };
+        TincanLaunchResponse: {
+            /**
+             * Format: uri
+             * @description The launch URL, carrying `endpoint`, `auth`, `actor`, `registration`
+             *     and `activity_id`.
+             */
+            url: string;
+            /** Format: uuid */
+            registration: string;
+            /**
+             * Format: date-time
+             * @description When the `auth` and content tokens in the URL stop working.
+             */
+            expiresAt: string;
+        };
+        TincanRegistration: {
+            /** Format: uuid */
+            registration: string;
+            courseId: string;
+            /** @description Actor of the registration's first statement. */
+            actor: components["schemas"]["XapiAgent"];
+            /** @description A `completed` verb or `result.completion` on the launch activity. */
+            completed: boolean;
+            /**
+             * @description `passed` → true, `failed` → false (or `result.success` with another
+             *     verb) on the launch activity; null until reported.
+             */
+            success: boolean | null;
+            /** @description Latest `result.score.scaled` on the launch activity. */
+            score: number | null;
+            /** @description Non-voided statements about the course's activities. */
+            statementCount: number;
+            /** Format: date-time */
+            firstStatementAt: string;
+            /** Format: date-time */
+            lastStatementAt: string;
+        };
+        TincanRegistrationListResponse: {
+            data: components["schemas"]["TincanRegistration"][];
+            pagination: components["schemas"]["Pagination"];
+        };
+        TincanCourseSummary: {
+            courseId: string;
+            /** @description Registrations with non-voided statements about the course's activities. */
+            registrations: number;
+            /** @description Launched registrations with no such statement yet. */
+            unstartedRegistrations: number;
+            completed: number;
+            /** @description Registrations whose `success` is true. */
+            passed: number;
+            /** @description Registrations whose `success` is false. */
+            failed: number;
+            /** @description Mean of the registrations' `score`; null when none reported one. */
+            averageScore: number | null;
+            /** Format: date-time */
+            lastStatementAt: string | null;
+        };
+        TincanUnstartedRegistration: {
+            /** Format: uuid */
+            registration: string;
+            courseId: string;
+            /**
+             * @description Inverse-functional identifier of the learner the latest launch was
+             *     issued to, e.g. `mbox:mailto:ada@example.com` or
+             *     `account:<homePage>|<name>`.
+             */
+            actorIfi: string;
+            launchCount: number;
+            /** Format: date-time */
+            firstLaunchedAt: string;
+            /** Format: date-time */
+            lastLaunchedAt: string;
+        };
+        TincanUnstartedRegistrationListResponse: {
+            data: components["schemas"]["TincanUnstartedRegistration"][];
+            pagination: components["schemas"]["Pagination"];
+        };
+        TincanRevokeResponse: {
+            /** Format: uuid */
+            registration: string;
+            /** @description Launches revoked by this call; 0 when they already were. */
+            revoked: number;
+        };
+        TincanLaunch: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the launch's `auth` and content tokens expire.
+             */
+            expiresAt: string;
+            /** Format: date-time */
+            revokedAt: string | null;
+        };
+        TincanLaunchListResponse: {
+            data: components["schemas"]["TincanLaunch"][];
         };
         Attempt: {
             /** Format: uuid */

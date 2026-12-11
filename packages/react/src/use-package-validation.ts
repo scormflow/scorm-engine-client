@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import type { PackageValidationReport, ResourceClient } from '@scormflow/sdk';
+import type { PackageValidationReport, ResourceClient, ValidateCourseOptions } from '@scormflow/sdk';
 
 export type ValidationStatus = 'idle' | 'validating' | 'done' | 'error';
 
@@ -14,10 +14,14 @@ export interface UsePackageValidationResult {
 }
 
 /**
- * Validate a SCORM package against the engine without uploading it as a course.
- * A newer `validate` call aborts the previous one; only the latest result lands.
+ * Validate a SCORM package against the engine without uploading it as a course
+ * (or, with `accept: 'any'`, a cmi5 or xAPI package). A newer `validate` call aborts the previous one; only the latest result lands.
  */
-export function usePackageValidation(resources: ResourceClient): UsePackageValidationResult {
+export function usePackageValidation(
+  resources: ResourceClient,
+  options: Pick<ValidateCourseOptions, 'accept'> = {},
+): UsePackageValidationResult {
+  const { accept } = options;
   const [status, setStatus] = useState<ValidationStatus>('idle');
   const [report, setReport] = useState<PackageValidationReport | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -40,7 +44,7 @@ export function usePackageValidation(resources: ResourceClient): UsePackageValid
       setReport(null);
       setError(null);
       try {
-        const result = await resources.validateCourse(file, { signal: controller.signal });
+        const result = await resources.validateCourse(file, { accept, signal: controller.signal });
         if (abortRef.current !== controller) return result;
         setReport(result);
         setStatus('done');
@@ -54,7 +58,7 @@ export function usePackageValidation(resources: ResourceClient): UsePackageValid
         if (abortRef.current === controller) abortRef.current = null;
       }
     },
-    [resources],
+    [resources, accept],
   );
 
   return { validate, status, report, error, reset };

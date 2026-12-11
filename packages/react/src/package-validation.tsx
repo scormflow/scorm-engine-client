@@ -1,5 +1,6 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import type {
+  PackageContentType,
   PackageValidationReport,
   ResourceClient,
   ValidationCategory,
@@ -26,6 +27,8 @@ export interface PackageValidatorProps {
   style?: CSSProperties;
   title?: ReactNode;
   hideInfo?: boolean;
+  /** `any` also validates cmi5 and xAPI (Tin Can) packages. Default: `scorm`. */
+  accept?: 'scorm' | 'any';
   /** Called with each finished report, e.g. to enable an upload button when `valid`. */
   onReport?: (report: PackageValidationReport) => void;
   errorFallback?: (error: unknown) => ReactNode;
@@ -58,6 +61,22 @@ export const VALIDATION_CATEGORY_LABELS: Record<ValidationCategory, string> = {
   runtime: 'Runtime compatibility',
   accessibility: 'Accessibility',
   assets: 'Assets',
+};
+
+export const PACKAGE_CONTENT_TYPE_LABELS: Record<PackageContentType, string> = {
+  scorm: 'SCORM',
+  cmi5: 'cmi5',
+  xapi: 'xAPI (Tin Can)',
+  h5p: 'H5P',
+  html: 'Plain HTML',
+  unknown: 'Unknown content',
+};
+
+const LAUNCHABLE_UNITS: Record<PackageValidationReport['packageType'], [string, string]> = {
+  scorm: ['SCO', 'SCOs'],
+  cmi5: ['AU', 'AUs'],
+  xapi: ['activity', 'activities'],
+  unknown: ['SCO', 'SCOs'],
 };
 
 const CATEGORY_ORDER = Object.keys(VALIDATION_CATEGORY_LABELS) as ValidationCategory[];
@@ -95,6 +114,7 @@ export function formatBytes(n: number): string {
 export function PackageValidationView({ report, className, style, title, hideInfo }: PackageValidationViewProps): JSX.Element {
   const groups = groupValidationIssues(report, { hideInfo });
   const manifestTitle = typeof report.manifest?.['title'] === 'string' ? (report.manifest['title'] as string) : null;
+  const [unit, units] = LAUNCHABLE_UNITS[report.packageType];
 
   return (
     <section
@@ -103,11 +123,12 @@ export function PackageValidationView({ report, className, style, title, hideInf
       data-scormflow-validation={report.valid ? 'valid' : 'invalid'}
     >
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
-        <h3 style={titleStyle}>{title ?? manifestTitle ?? 'Package validation'}</h3>
-        <span style={mutedStyle}>
-          {report.version ? `${String(report.version).replace(/_/g, ' ')} · ` : ''}
-          {report.stats.fileCount} files · {formatBytes(report.stats.totalBytes)} · {report.stats.launchableCount} SCO
-          {report.stats.launchableCount === 1 ? '' : 's'}
+        <h3 style={titleStyle}>{title ?? manifestTitle ?? report.tincanPackage?.title ?? 'Package validation'}</h3>
+        <span style={mutedStyle} data-scormflow-content-type={report.contentType}>
+          {report.contentType !== 'scorm' ? `${PACKAGE_CONTENT_TYPE_LABELS[report.contentType]} · ` : ''}
+          {report.version ?`${String(report.version).replace(/_/g, ' ')} · ` : ''}
+          {report.stats.fileCount} files · {formatBytes(report.stats.totalBytes)} · {report.stats.launchableCount}{' '}
+          {report.stats.launchableCount === 1 ? unit : units}
         </span>
       </div>
 
@@ -151,9 +172,9 @@ export function PackageValidationView({ report, className, style, title, hideInf
 }
 
 /**
- * A file picker that validates the chosen SCORM ZIP against the engine and
- * shows the report. Nothing is uploaded as a course. Needs a client with the
- * API key.
+ * A file picker that validates the chosen SCORM ZIP (or, with `accept="any"`,
+ * a cmi5 or xAPI ZIP) against the engine and shows the report. Nothing is
+ * uploaded as a course. Needs a client with the API key.
  */
 export function PackageValidator({
   client,
@@ -161,19 +182,20 @@ export function PackageValidator({
   style,
   title,
   hideInfo,
+  accept,
   onReport,
   errorFallback,
 }: PackageValidatorProps): JSX.Element {
   const fromContext = useOptionalScormClient();
   const resources = client ?? fromContext?.resources;
   if (!resources) throw new Error('<PackageValidator> needs a `client` prop or a <ScormProvider>.');
-  const { validate, status, report, error } = usePackageValidation(resources);
+  const { validate, status, report, error } = usePackageValidation(resources, { accept });
   const inputId = useId();
 
   return (
     <div className={className} style={style} data-scormflow-validator={status}>
       <label htmlFor={inputId} style={{ display: 'block', ...mutedStyle, marginBottom: '0.35rem' }}>
-        Choose a SCORM package (.zip) to validate
+        Choose a {accept === 'any' ? 'SCORM, cmi5 or xAPI' : 'SCORM'} package (.zip) to validate
       </label>
       <input
         id={inputId}
