@@ -154,9 +154,19 @@ export class TincanClient {
     return this.http.post<TincanLaunchResult>(`tincan/courses/${enc(courseId)}/launch`, body, sig(options));
   }
 
-  /** Registration counts, completed / passed / failed totals and the mean score. */
-  getSummary(courseId: string, options?: Signal): Promise<TincanCourseSummary> {
-    return this.http.get<TincanCourseSummary>(`tincan/courses/${enc(courseId)}/summary`, sig(options));
+  /**
+   * Registration counts, completed / passed / failed totals and the mean score.
+   * `actor` or `learnerId` narrows it to one learner's statements and launches.
+   */
+  getSummary(
+    courseId: string,
+    query: { actor?: XapiAgent; learnerId?: string } = {},
+    options?: Signal,
+  ): Promise<TincanCourseSummary> {
+    return this.http.get<TincanCourseSummary>(`tincan/courses/${enc(courseId)}/summary`, {
+      query: { agent: query.actor ? JSON.stringify(query.actor) : undefined, learnerId: query.learnerId },
+      ...sig(options),
+    });
   }
 
   /**
