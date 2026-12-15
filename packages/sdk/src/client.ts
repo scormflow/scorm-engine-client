@@ -38,6 +38,7 @@ import {
   type ScoreDistribution,
   type TrendsQuery,
   type UploadCourseOptions,
+  type ValidateCourseOptions,
 } from './resources.js';
 import {
   RestTransport,
@@ -77,7 +78,7 @@ export interface CoursesApi {
   get(courseId: string, options?: RequestOptions): Promise<Course>;
   upload(file: Blob, options?: UploadCourseOptions): Promise<Course>;
   /** Validate a package without registering it; resolves with the report, valid or not. */
-  validate(file: Blob, options?: RequestOptions): Promise<PackageValidationReport>;
+  validate(file: Blob, options?: ValidateCourseOptions): Promise<PackageValidationReport>;
   delete(courseId: string): Promise<void>;
   /**
    * Signed iframe URL to an attempt's SCO, plus the attempt token it carries.
