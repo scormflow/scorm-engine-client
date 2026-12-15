@@ -102,6 +102,7 @@ describe('ResourceClient', () => {
   it('validates a package as multipart and returns the report, valid or not', async () => {
     const report = {
       valid: false,
+      contentType: 'scorm',
       version: 'SCORM_1_2',
       errors: [
         { code: 'missing_launch_file', severity: 'error', category: 'resources', message: 'gone', path: 'a.html' },
@@ -121,6 +122,7 @@ describe('ResourceClient', () => {
     expect(init.method).toBe('POST');
     expect((init.body as FormData).get('file')).toBeInstanceOf(Blob);
     expect(res.valid).toBe(false);
+    expect(res.contentType).toBe('scorm');
     expect(res.errors[0]?.code).toBe('missing_launch_file');
   });
 
