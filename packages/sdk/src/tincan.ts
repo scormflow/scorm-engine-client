@@ -62,6 +62,12 @@ export interface TincanRegistrationList {
   pagination: { nextCursor: string | null; hasMore: boolean };
 }
 
+export interface TincanRevokeResult {
+  registration: string;
+  /** Launches revoked by this call; 0 when they already were. */
+  revoked: number;
+}
+
 type Signal = { signal?: AbortSignal };
 
 const sig = (o?: Signal) => (o?.signal ? { signal: o.signal } : {});
@@ -129,6 +135,19 @@ export class TincanClient {
   getRegistration(courseId: string, registration: string, options?: Signal): Promise<TincanRegistration> {
     return this.http.get<TincanRegistration>(
       `tincan/courses/${enc(courseId)}/registrations/${enc(registration)}`,
+      sig(options),
+    );
+  }
+
+  /**
+   * Revoke every open launch of a registration: the LRS answers their `auth`
+   * tokens with `401 invalid_session`. Launching it again issues a new token.
+   * `404 registration_not_found` if it was never launched.
+   */
+  revokeRegistration(courseId: string, registration: string, options?: Signal): Promise<TincanRevokeResult> {
+    return this.http.post<TincanRevokeResult>(
+      `tincan/courses/${enc(courseId)}/registrations/${enc(registration)}/revoke`,
+      {},
       sig(options),
     );
   }
