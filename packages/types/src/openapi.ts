@@ -2937,6 +2937,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tincan/courses/{tincanCourseId}/registrations/{registration}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+                registration: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Get a registration's progress
+         * @description Read from the non-voided statements in the registration whose object
+         *     is one of the course's activities. Completion, success and score come
+         *     from statements about the launch activity; the latest one wins.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                    registration: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Registration progress */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanRegistration"];
+                    };
+                };
+                /** @description `invalid_registration`. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description `course_not_found`, or `registration_not_found` when it has no statements yet. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tincan/content/{token}/{path}": {
         parameters: {
             query?: never;
@@ -4764,6 +4830,28 @@ export interface components {
              * @description When the `auth` and content tokens in the URL stop working.
              */
             expiresAt: string;
+        };
+        TincanRegistration: {
+            /** Format: uuid */
+            registration: string;
+            courseId: string;
+            /** @description Actor of the registration's first statement. */
+            actor: components["schemas"]["XapiAgent"];
+            /** @description A `completed` verb or `result.completion` on the launch activity. */
+            completed: boolean;
+            /**
+             * @description `passed` → true, `failed` → false (or `result.success` with another
+             *     verb) on the launch activity; null until reported.
+             */
+            success: boolean | null;
+            /** @description Latest `result.score.scaled` on the launch activity. */
+            score: number | null;
+            /** @description Non-voided statements about the course's activities. */
+            statementCount: number;
+            /** Format: date-time */
+            firstStatementAt: string;
+            /** Format: date-time */
+            lastStatementAt: string;
         };
         Attempt: {
             /** Format: uuid */
