@@ -134,6 +134,9 @@ export type {
   Cmi5WaiveReason,
 } from './cmi5.js';
 
+export { TincanClient } from './tincan.js';
+export type { TincanCourse, TincanCourseList } from './tincan.js';
+
 export {
   constructWebhookEvent,
   verifyWebhookSignature,
