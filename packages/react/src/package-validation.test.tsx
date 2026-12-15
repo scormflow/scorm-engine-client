@@ -20,6 +20,7 @@ const resources = new ResourceClient({ baseUrl: 'https://engine.test/api/v1', fe
 
 const REPORT: PackageValidationReport = {
   valid: false,
+  contentType: 'scorm',
   version: 'SCORM_2004_4',
   errors: [
     {
@@ -94,6 +95,31 @@ describe('<PackageValidationView/>', () => {
     const html = renderToStaticMarkup(<PackageValidationView report={REPORT} hideInfo title="Pre-flight" />);
     expect(html).toContain('Pre-flight');
     expect(html).not.toContain('junk_file');
+  });
+
+  it('names content that is not SCORM', () => {
+    const h5p: PackageValidationReport = {
+      ...REPORT,
+      contentType: 'h5p',
+      version: null,
+      manifest: null,
+      errors: [
+        {
+          code: 'missing_manifest',
+          severity: 'error',
+          category: 'structure',
+          message: 'imsmanifest.xml not found at the root of the package; it holds H5P content',
+          path: null,
+        },
+      ],
+      warnings: [],
+      info: [],
+      stats: { fileCount: 3, totalBytes: 2048, launchableCount: 0, scannedFiles: 0 },
+    };
+    const html = renderToStaticMarkup(<PackageValidationView report={h5p} />);
+    expect(html).toContain('data-scormflow-content-type="h5p"');
+    expect(html).toContain('H5P · 3 files · 2.0 KB · 0 SCOs');
+    expect(renderToStaticMarkup(<PackageValidationView report={REPORT} />)).not.toContain('SCORM · ');
   });
 
   it('renders a clean report', () => {
