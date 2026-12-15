@@ -2892,7 +2892,8 @@ export interface paths {
          *     parameter only reaches the built-in LRS for this learner and
          *     registration: statements about another actor or in another registration,
          *     and voiding statements from another registration, are a `403`, and
-         *     statement queries are pinned to the registration.
+         *     statement queries are pinned to the registration. Once the launch is
+         *     revoked, the LRS answers it with `401 invalid_session`.
          */
         post: {
             parameters: {
@@ -3053,6 +3054,73 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tincan/courses/{tincanCourseId}/registrations/{registration}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+                registration: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a registration's launches
+         * @description Revokes every open launch of the registration: the LRS refuses their
+         *     `auth` tokens from then on with `401 invalid_session`. Statements
+         *     already stored are kept. Launching the registration again issues a
+         *     new token; revoking twice revokes nothing more.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                    registration: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Launches revoked */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanRevokeResponse"];
+                    };
+                };
+                /** @description `invalid_registration`. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                /** @description `course_not_found`, or `registration_not_found` when it was never launched. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -4912,6 +4980,12 @@ export interface components {
         TincanRegistrationListResponse: {
             data: components["schemas"]["TincanRegistration"][];
             pagination: components["schemas"]["Pagination"];
+        };
+        TincanRevokeResponse: {
+            /** Format: uuid */
+            registration: string;
+            /** @description Launches revoked by this call; 0 when they already were. */
+            revoked: number;
         };
         Attempt: {
             /** Format: uuid */
