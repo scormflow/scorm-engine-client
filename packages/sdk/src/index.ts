@@ -141,6 +141,7 @@ export type {
   TincanLaunchRequest,
   TincanLaunchResult,
   TincanRegistration,
+  TincanRegistrationList,
 } from './tincan.js';
 
 export {

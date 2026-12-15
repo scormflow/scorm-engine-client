@@ -57,6 +57,11 @@ export interface TincanRegistration {
   lastStatementAt: string;
 }
 
+export interface TincanRegistrationList {
+  data: TincanRegistration[];
+  pagination: { nextCursor: string | null; hasMore: boolean };
+}
+
 type Signal = { signal?: AbortSignal };
 
 const sig = (o?: Signal) => (o?.signal ? { signal: o.signal } : {});
@@ -98,6 +103,21 @@ export class TincanClient {
    */
   launch(courseId: string, body: TincanLaunchRequest, options?: Signal): Promise<TincanLaunchResult> {
     return this.http.post<TincanLaunchResult>(`tincan/courses/${enc(courseId)}/launch`, body, sig(options));
+  }
+
+  /**
+   * Registrations that have statements, most recently active first (default 50,
+   * at most 100). A launch the content never reported to is not listed.
+   */
+  listRegistrations(
+    courseId: string,
+    query: { limit?: number } = {},
+    options?: Signal,
+  ): Promise<TincanRegistrationList> {
+    return this.http.get<TincanRegistrationList>(`tincan/courses/${enc(courseId)}/registrations`, {
+      query: { limit: query.limit },
+      ...sig(options),
+    });
   }
 
   /** `404 registration_not_found` until the content has sent a statement. */

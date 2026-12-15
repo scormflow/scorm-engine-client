@@ -98,6 +98,19 @@ describe('TincanClient', () => {
     expect(fetchMock.mock.calls[0]![1].method).toBe('GET');
   });
 
+  it('lists registrations, passing limit only when given', async () => {
+    const page = { data: [], pagination: { nextCursor: null, hasMore: false } };
+    const fetchMock = vi.fn<FetchLike>(async () => jsonResponse(page));
+    const client = new TincanClient({ baseUrl: 'https://e/api/v1', fetch: fetchMock, retries: 0 });
+
+    expect(await client.listRegistrations('c/1')).toEqual(page);
+    await client.listRegistrations('c1', { limit: 10 });
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
+      'https://e/api/v1/tincan/courses/c%2F1/registrations',
+      'https://e/api/v1/tincan/courses/c1/registrations?limit=10',
+    ]);
+  });
+
   it('is exposed on ScormClient sharing its HttpClient', () => {
     const client = new ScormClient({ baseUrl: 'https://e/api/v1' });
     expect(client.tincan).toBeInstanceOf(TincanClient);
