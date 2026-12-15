@@ -1,9 +1,10 @@
 /**
  * xAPI (Tin Can) package hosting against the engine's `/tincan` REST surface:
- * import, list and delete ZIPs that carry a `tincan.xml` instead of an
+ * import, list, delete and launch ZIPs that carry a `tincan.xml` instead of an
  * `imsmanifest.xml`. Check an upload first with
  * `client.courses.validate(file, { accept: 'any' })`.
  */
+import type { Cmi5Learner } from './cmi5.js';
 import { HttpClient, type HttpClientOptions } from './http/http-client.js';
 import type { TincanActivity } from './resources.js';
 
@@ -23,6 +24,17 @@ export interface TincanCourse {
 export interface TincanCourseList {
   data: TincanCourse[];
   pagination: { nextCursor: string | null; hasMore: boolean };
+}
+
+/** Same learner shapes as cmi5; pass `registration` to resume one. */
+export type TincanLaunchRequest = { registration?: string } & Cmi5Learner;
+
+export interface TincanLaunchResult {
+  /** Open this. It carries `endpoint`, `auth`, `actor`, `registration` and `activity_id`. */
+  url: string;
+  registration: string;
+  /** When the LRS and content tokens in `url` stop working. */
+  expiresAt: string;
 }
 
 type Signal = { signal?: AbortSignal };
@@ -58,5 +70,13 @@ export class TincanClient {
 
   deleteCourse(courseId: string): Promise<void> {
     return this.http.delete<void>(`tincan/courses/${enc(courseId)}`);
+  }
+
+  /**
+   * Launch a course for a learner. The URL's `auth` token only reaches the
+   * LRS for this learner and registration; anything else is a `403`.
+   */
+  launch(courseId: string, body: TincanLaunchRequest, options?: Signal): Promise<TincanLaunchResult> {
+    return this.http.post<TincanLaunchResult>(`tincan/courses/${enc(courseId)}/launch`, body, sig(options));
   }
 }
