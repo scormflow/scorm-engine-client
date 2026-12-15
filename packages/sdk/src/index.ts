@@ -138,6 +138,8 @@ export { TincanClient } from './tincan.js';
 export type {
   TincanCourse,
   TincanCourseList,
+  TincanLaunch,
+  TincanLaunchList,
   TincanLaunchRequest,
   TincanLaunchResult,
   TincanRegistration,
