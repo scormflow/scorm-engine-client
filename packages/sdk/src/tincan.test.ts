@@ -111,6 +111,18 @@ describe('TincanClient', () => {
     ]);
   });
 
+  it('filters registrations by actor or learnerId', async () => {
+    const fetchMock = vi.fn<FetchLike>(async () => jsonResponse({ data: [], pagination: { nextCursor: null, hasMore: false } }));
+    const client = new TincanClient({ baseUrl: 'https://e/api/v1', fetch: fetchMock, retries: 0 });
+
+    await client.listRegistrations('c1', { actor: { mbox: 'mailto:ada@example.com' } });
+    await client.listRegistrations('c1', { learnerId: 'u-42', limit: 5 });
+    const urls = fetchMock.mock.calls.map((c) => new URL(c[0] as string));
+    expect(JSON.parse(urls[0]!.searchParams.get('agent')!)).toEqual({ mbox: 'mailto:ada@example.com' });
+    expect(urls[0]!.searchParams.has('learnerId')).toBe(false);
+    expect(urls[1]!.search).toBe('?learnerId=u-42&limit=5');
+  });
+
   it('is exposed on ScormClient sharing its HttpClient', () => {
     const client = new ScormClient({ baseUrl: 'https://e/api/v1' });
     expect(client.tincan).toBeInstanceOf(TincanClient);
