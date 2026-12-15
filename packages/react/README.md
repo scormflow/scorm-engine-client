@@ -150,6 +150,11 @@ await validate(file);           // status: 'idle' | 'validating' | 'done' | 'err
 of only failing with `missing_manifest`; the view shows it next to the stats and
 `PACKAGE_CONTENT_TYPE_LABELS` has the labels.
 
+`<PackageValidator accept="any" />` (or `usePackageValidation(resources, {
+accept: 'any' })`) also validates cmi5 and xAPI (Tin Can) packages; an xAPI
+report carries the parsed `tincan.xml` in `report.tincanPackage` and counts its
+launchable activities.
+
 ## xAPI hooks
 
 Built on the SDK's `XapiClient` — the engine's built-in LRS.
