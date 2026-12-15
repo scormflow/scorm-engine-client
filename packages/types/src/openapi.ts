@@ -3075,8 +3075,8 @@ export interface paths {
         /**
          * Revoke a registration's launches
          * @description Revokes every open launch of the registration: the LRS refuses their
-         *     `auth` tokens from then on with `401 invalid_session`. Statements
-         *     already stored are kept. Launching the registration again issues a
+         *     `auth` tokens from then on with `401 invalid_session`, and their
+         *     content URLs answer `401`. Statements already stored are kept. Launching the registration again issues a
          *     new token; revoking twice revokes nothing more.
          */
         post: {
@@ -3132,7 +3132,7 @@ export interface paths {
             query?: never;
             header?: never;
             path: {
-                /** @description Content token minted into the launch URL. */
+                /** @description Content token minted into the launch URL; it stops working once the launch is revoked. */
                 token: string;
                 /** @description File path inside the package. */
                 path: string;
@@ -3145,7 +3145,7 @@ export interface paths {
                 query?: never;
                 header?: never;
                 path: {
-                    /** @description Content token minted into the launch URL. */
+                    /** @description Content token minted into the launch URL; it stops working once the launch is revoked. */
                     token: string;
                     /** @description File path inside the package. */
                     path: string;
