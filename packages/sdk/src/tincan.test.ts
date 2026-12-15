@@ -175,6 +175,31 @@ describe('TincanClient', () => {
     expect(err).toMatchObject({ status: 404, code: 'course_not_found' });
   });
 
+  it('narrows the course summary to one learner by learnerId or actor', async () => {
+    const summary = {
+      courseId: 'c1',
+      registrations: 1,
+      unstartedRegistrations: 0,
+      completed: 1,
+      passed: 1,
+      failed: 0,
+      averageScore: 0.9,
+      lastStatementAt: '2026-12-03T09:00:00.000Z',
+    };
+    const fetchMock = vi
+      .fn<FetchLike>()
+      .mockResolvedValueOnce(jsonResponse(summary))
+      .mockResolvedValueOnce(jsonResponse({ code: 'invalid_actor', message: 'agent must be an identified xAPI Agent' }, 400));
+    const client = new TincanClient({ baseUrl: 'https://e/api/v1', fetch: fetchMock, retries: 0 });
+
+    expect(await client.getSummary('c1', { learnerId: 'u-42' })).toEqual(summary);
+    expect(fetchMock.mock.calls[0]![0]).toBe('https://e/api/v1/tincan/courses/c1/summary?learnerId=u-42');
+    const actor = { mbox: 'mailto:ada@example.com' };
+    const err = await client.getSummary('c1', { actor }).catch((e: unknown) => e);
+    expect(err).toMatchObject({ status: 400, code: 'invalid_actor' });
+    expect(JSON.parse(new URL(fetchMock.mock.calls[1]![0] as string).searchParams.get('agent')!)).toEqual(actor);
+  });
+
   it('revokes a registration and surfaces one never launched as a 404', async () => {
     const registration = '6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7';
     const fetchMock = vi
