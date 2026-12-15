@@ -78,6 +78,21 @@ export interface TincanUnstartedRegistrationList {
   pagination: { nextCursor: string | null; hasMore: boolean };
 }
 
+/** Totals over every registration of a course. */
+export interface TincanCourseSummary {
+  courseId: string;
+  /** Registrations with statements, as in `listRegistrations()`. */
+  registrations: number;
+  /** As in `listUnstartedRegistrations()`. */
+  unstartedRegistrations: number;
+  completed: number;
+  passed: number;
+  failed: number;
+  /** Mean of the registrations' latest scaled scores; null when none reported one. */
+  averageScore: number | null;
+  lastStatementAt: string | null;
+}
+
 export interface TincanLaunch {
   id: string;
   createdAt: string;
@@ -137,6 +152,11 @@ export class TincanClient {
    */
   launch(courseId: string, body: TincanLaunchRequest, options?: Signal): Promise<TincanLaunchResult> {
     return this.http.post<TincanLaunchResult>(`tincan/courses/${enc(courseId)}/launch`, body, sig(options));
+  }
+
+  /** Registration counts, completed / passed / failed totals and the mean score. */
+  getSummary(courseId: string, options?: Signal): Promise<TincanCourseSummary> {
+    return this.http.get<TincanCourseSummary>(`tincan/courses/${enc(courseId)}/summary`, sig(options));
   }
 
   /**

@@ -142,6 +142,7 @@ export type {
   TincanLaunchList,
   TincanLaunchRequest,
   TincanLaunchResult,
+  TincanCourseSummary,
   TincanRegistration,
   TincanRegistrationList,
   TincanRevokeResult,
