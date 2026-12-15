@@ -2875,6 +2875,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tincan/courses/{tincanCourseId}/launch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tincanCourseId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Launch a Tin Can course for a learner
+         * @description Returns a launch URL in the Tin Can launch convention. Its `auth`
+         *     parameter only reaches the built-in LRS for this learner and
+         *     registration: statements about another actor or in another registration,
+         *     and voiding statements from another registration, are a `403`, and
+         *     statement queries are pinned to the registration.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    tincanCourseId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TincanLaunchRequest"];
+                };
+            };
+            responses: {
+                /** @description Launch URL */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TincanLaunchResponse"];
+                    };
+                };
+                /** @description `invalid_request`, `invalid_actor` or `invalid_registration`. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tincan/content/{token}/{path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Content token minted into the launch URL. */
+                token: string;
+                /** @description File path inside the package. */
+                path: string;
+            };
+            cookie?: never;
+        };
+        /** Stream a file from an engine-hosted Tin Can package (content-facing) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Content token minted into the launch URL. */
+                    token: string;
+                    /** @description File path inside the package. */
+                    path: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description File contents */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "*/*": string;
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                429: components["responses"]["TooManyRequests"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/webhooks": {
         parameters: {
             query?: never;
@@ -4626,6 +4737,33 @@ export interface components {
         TincanCourseListResponse: {
             data: components["schemas"]["TincanCourse"][];
             pagination: components["schemas"]["Pagination"];
+        };
+        /** @description Identify the learner with either a full `actor` or a `learnerId`. */
+        TincanLaunchRequest: {
+            actor?: components["schemas"]["XapiAgent"];
+            /** @description Shorthand for an Agent account on `XAPI_AUTHORITY_HOMEPAGE`. */
+            learnerId?: string;
+            learnerName?: string;
+            /**
+             * Format: uuid
+             * @description Resume this registration; a new one is minted when omitted.
+             */
+            registration?: string;
+        };
+        TincanLaunchResponse: {
+            /**
+             * Format: uri
+             * @description The launch URL, carrying `endpoint`, `auth`, `actor`, `registration`
+             *     and `activity_id`.
+             */
+            url: string;
+            /** Format: uuid */
+            registration: string;
+            /**
+             * Format: date-time
+             * @description When the `auth` and content tokens in the URL stop working.
+             */
+            expiresAt: string;
         };
         Attempt: {
             /** Format: uuid */
