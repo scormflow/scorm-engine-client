@@ -706,10 +706,19 @@ export interface paths {
          *     `valid` is false only when there are `error`-severity issues; warnings
          *     and info never block an upload. The same checks run offline with
          *     `npx @scormflow/server validate course.zip`.
+         *
+         *     With `accept=any`, cmi5 (`cmi5.xml`) and xAPI / Tin Can (`tincan.xml`)
+         *     packages are validated too instead of failing with `missing_manifest`.
          */
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    /**
+                     * @description `scorm` accepts only what `POST /courses` imports; `any` also validates
+                     *     cmi5 and xAPI packages.
+                     */
+                    accept?: "scorm" | "any";
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -730,6 +739,15 @@ export interface paths {
                     };
                     content: {
                         "application/json": components["schemas"]["ValidationReport"];
+                    };
+                };
+                /** @description `accept` is not `scorm` or `any` */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
                     };
                 };
             };
@@ -4368,7 +4386,8 @@ export interface components {
              * @description Stable machine-readable code. Errors: `malformed_zip`, `missing_manifest`,
              *     `manifest_not_at_root`, `malformed_manifest`, `no_scos`, `unknown_version`,
              *     `unsafe_path`, `duplicate_identifier`, `broken_identifierref`,
-             *     `missing_launch_file`, `too_large`. Warnings: `missing_resource_file`,
+             *     `missing_launch_file`, `too_large`, and for xAPI packages `no_activities`,
+             *     `invalid_activity`, `no_launch`. Warnings: `invalid_activity_id`, `missing_resource_file`,
              *     `path_case_mismatch`, `broken_dependency`, `sco_without_href`,
              *     `default_organization_missing`, `mastery_score_out_of_range`,
              *     `runtime_api_mismatch`, `cmi_element_version_mismatch`, `a11y_missing_lang`,
@@ -4399,6 +4418,12 @@ export interface components {
         ValidationReport: {
             /** @description True when there are no `error`-severity issues. */
             valid: boolean;
+            /**
+             * @description The kind of package that was validated. `cmi5` and `xapi` only with
+             *     `accept=any`; `unknown` when there was nothing it could validate.
+             * @enum {string}
+             */
+            packageType: "scorm" | "cmi5" | "xapi" | "unknown";
             contentType: components["schemas"]["ContentType"];
             version: components["schemas"]["ScormVersion"] | null;
             errors: components["schemas"]["ValidationIssue"][];
@@ -4407,7 +4432,7 @@ export interface components {
             stats: {
                 fileCount: number;
                 totalBytes: number;
-                /** @description SCOs found in the default organization. */
+                /** @description SCOs found in the default organization, AUs (cmi5) or launchable activities (xAPI). */
                 launchableCount: number;
                 /** @description HTML / JS files whose contents were scanned (each ≤ 2 MiB). */
                 scannedFiles: number;
@@ -4416,6 +4441,26 @@ export interface components {
             manifest: {
                 [key: string]: unknown;
             } | null;
+            /** @description The parsed `cmi5.xml` of a cmi5 package, or null. */
+            cmi5Structure: {
+                [key: string]: unknown;
+            } | null;
+            /** @description The parsed `tincan.xml` of an xAPI package, or null. */
+            tincanPackage: components["schemas"]["TincanPackage"] | null;
+        };
+        TincanActivity: {
+            /** @description Activity id (IRI) the content uses as the statement object. */
+            id: string;
+            type: string | null;
+            name: string | null;
+            description: string | null;
+            /** @description Package-relative (or absolute) launch URL, for launchable activities. */
+            launch: string | null;
+        };
+        TincanPackage: {
+            title: string;
+            activities: components["schemas"]["TincanActivity"][];
+            launchActivity: components["schemas"]["TincanActivity"];
         };
         Attempt: {
             /** Format: uuid */
