@@ -2952,11 +2952,17 @@ export interface paths {
          * @description Counts over every registration of the course, as listed by
          *     `GET /tincan/courses/{tincanCourseId}/registrations` and
          *     `GET /tincan/courses/{tincanCourseId}/unstarted-registrations`, with
-         *     their outcomes and mean score.
+         *     their outcomes and mean score. With `agent` or `learnerId`, only that
+         *     learner's statements and launches count.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description JSON-encoded xAPI Agent. Either this or `learnerId`. */
+                    agent?: string;
+                    /** @description Matches the account actor `POST /tincan/courses/{tincanCourseId}/launch` builds from `learnerId`. */
+                    learnerId?: string;
+                };
                 header?: never;
                 path: {
                     tincanCourseId: string;
@@ -2974,6 +2980,7 @@ export interface paths {
                         "application/json": components["schemas"]["TincanCourseSummary"];
                     };
                 };
+                400: components["responses"]["BadRequest"];
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
             };
