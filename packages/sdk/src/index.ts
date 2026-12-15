@@ -145,6 +145,8 @@ export type {
   TincanRegistration,
   TincanRegistrationList,
   TincanRevokeResult,
+  TincanUnstartedRegistration,
+  TincanUnstartedRegistrationList,
 } from './tincan.js';
 
 export {

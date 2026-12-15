@@ -62,6 +62,22 @@ export interface TincanRegistrationList {
   pagination: { nextCursor: string | null; hasMore: boolean };
 }
 
+/** A registration that was launched but has not sent a statement yet. */
+export interface TincanUnstartedRegistration {
+  registration: string;
+  courseId: string;
+  /** Inverse-functional identifier of the latest launch's learner, e.g. `mbox:mailto:ada@example.com`. */
+  actorIfi: string;
+  launchCount: number;
+  firstLaunchedAt: string;
+  lastLaunchedAt: string;
+}
+
+export interface TincanUnstartedRegistrationList {
+  data: TincanUnstartedRegistration[];
+  pagination: { nextCursor: string | null; hasMore: boolean };
+}
+
 export interface TincanLaunch {
   id: string;
   createdAt: string;
@@ -134,6 +150,26 @@ export class TincanClient {
     options?: Signal,
   ): Promise<TincanRegistrationList> {
     return this.http.get<TincanRegistrationList>(`tincan/courses/${enc(courseId)}/registrations`, {
+      query: {
+        agent: query.actor ? JSON.stringify(query.actor) : undefined,
+        learnerId: query.learnerId,
+        limit: query.limit,
+      },
+      ...sig(options),
+    });
+  }
+
+  /**
+   * Registrations that were launched but never reported to, most recently
+   * launched first (default 50, at most 100) — the ones `listRegistrations()`
+   * leaves out. `actor` or `learnerId` narrows it to one learner's launches.
+   */
+  listUnstartedRegistrations(
+    courseId: string,
+    query: { actor?: XapiAgent; learnerId?: string; limit?: number } = {},
+    options?: Signal,
+  ): Promise<TincanUnstartedRegistrationList> {
+    return this.http.get<TincanUnstartedRegistrationList>(`tincan/courses/${enc(courseId)}/unstarted-registrations`, {
       query: {
         agent: query.actor ? JSON.stringify(query.actor) : undefined,
         learnerId: query.learnerId,
