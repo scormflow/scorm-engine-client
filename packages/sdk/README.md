@@ -37,6 +37,7 @@ namespaces:
 | `client.analytics` | `overview()`, `course(id)`, `learner(id)` |
 | `client.xapi` | the built-in LRS — see [xAPI](#xapi) |
 | `client.cmi5` | cmi5 courses, registrations, launch, waive, learner preferences — see [cmi5](#cmi5) |
+| `client.tincan` | xAPI (Tin Can) package import, list, delete — see [xAPI (Tin Can) packages](#xapi-tin-can-packages) |
 | `client.webhooks` | webhook endpoints, test events, delivery log — see [Webhooks](#webhooks) |
 | `client.certificates` | completion certificates, PDFs, revocation, public verification — see [Certificates](#certificates) |
 | `client.events` | the live event stream (Server-Sent Events) — see [Live events](#live-events) |
@@ -175,6 +176,24 @@ await au.terminate();
 The session refuses, client-side, what the LMS would reject: moveOn verbs
 outside Normal mode, a repeated `completed` / `passed`, a `passed` score below
 the masteryScore, and anything after `terminate()`.
+
+## xAPI (Tin Can) packages
+
+**`client.tincan`** (or a standalone `TincanClient`) imports ZIPs that carry a
+`tincan.xml` instead of an `imsmanifest.xml`:
+
+```ts
+const report = await client.courses.validate(zipFile, { accept: 'any' }); // packageType: 'xapi'
+const course = await client.tincan.importCourse(zipFile, { title: 'Fire Safety' });
+course.launchActivityId; // the activity whose <launch> is the entry point
+course.launchUrl; // 'story.html'
+
+await client.tincan.listCourses();
+await client.tincan.deleteCourse(course.id);
+```
+
+A relative launch URL must name a file in the package, or the import fails
+with `422 missing_launch_file`.
 
 ## Webhooks
 
