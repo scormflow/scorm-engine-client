@@ -258,6 +258,14 @@ takes the same `actor` / `learnerId` / `limit` filters:
 const { data: unstarted } = await client.tincan.listUnstartedRegistrations(course.id, { learnerId: 'u-42' });
 ```
 
+`getSummary()` totals a course: how many registrations have statements and
+how many are still unstarted, how many completed, passed and failed, and the
+mean of their scores (`null` until one reports a score):
+
+```ts
+const { registrations, unstartedRegistrations, passed, averageScore } = await client.tincan.getSummary(course.id);
+```
+
 ## Webhooks
 
 **Manage endpoints — `client.webhooks`** (or a standalone `WebhooksClient`):
