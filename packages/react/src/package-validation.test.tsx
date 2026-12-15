@@ -20,6 +20,7 @@ const resources = new ResourceClient({ baseUrl: 'https://engine.test/api/v1', fe
 
 const REPORT: PackageValidationReport = {
   valid: false,
+  packageType: 'scorm',
   contentType: 'scorm',
   version: 'SCORM_2004_4',
   errors: [
@@ -38,6 +39,8 @@ const REPORT: PackageValidationReport = {
   info: [{ code: 'junk_file', severity: 'info', category: 'structure', message: '.DS_Store', path: '.DS_Store' }],
   stats: { fileCount: 12, totalBytes: 2_500_000, launchableCount: 1, scannedFiles: 3 },
   manifest: { title: 'Fire Safety' },
+  cmi5Structure: null,
+  tincanPackage: null,
 };
 
 const CLEAN: PackageValidationReport = {
@@ -122,6 +125,22 @@ describe('<PackageValidationView/>', () => {
     expect(renderToStaticMarkup(<PackageValidationView report={REPORT} />)).not.toContain('SCORM · ');
   });
 
+  it('titles and counts an xAPI (Tin Can) package by its activities', () => {
+    const launchActivity = { id: 'https://example.com/story', type: null, name: 'Story', description: null, launch: 'story.html' };
+    const xapi: PackageValidationReport = {
+      ...CLEAN,
+      packageType: 'xapi',
+      contentType: 'xapi',
+      version: null,
+      manifest: null,
+      tincanPackage: { title: 'Story', activities: [launchActivity], launchActivity },
+      stats: { fileCount: 2, totalBytes: 1024, launchableCount: 1, scannedFiles: 1 },
+    };
+    const html = renderToStaticMarkup(<PackageValidationView report={xapi} />);
+    expect(html).toContain('Story</h3>');
+    expect(html).toContain('xAPI (Tin Can) · 2 files · 1.0 KB · 1 activity');
+  });
+
   it('renders a clean report', () => {
     const html = renderToStaticMarkup(<PackageValidationView report={CLEAN} />);
     expect(html).toContain('data-scormflow-validation="valid"');
@@ -141,6 +160,12 @@ describe('<PackageValidator/>', () => {
     expect(html).toContain('type="file"');
     expect(html).toContain('accept=".zip,application/zip"');
     expect(html).toContain('data-scormflow-validator="idle"');
+    expect(html).toContain('Choose a SCORM package');
+  });
+
+  it('offers cmi5 and xAPI packages with accept=any', () => {
+    const html = renderToStaticMarkup(<PackageValidator client={resources} accept="any" />);
+    expect(html).toContain('Choose a SCORM, cmi5 or xAPI package (.zip) to validate');
   });
 
   it('throws without a client or provider', () => {
