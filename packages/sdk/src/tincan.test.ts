@@ -72,6 +72,32 @@ describe('TincanClient', () => {
     expect(err).toMatchObject({ status: 400, code: 'invalid_registration' });
   });
 
+  it('reads a registration and surfaces one with no statements as a 404', async () => {
+    const registration = '6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7';
+    const progress = {
+      registration,
+      courseId: 'c1',
+      actor: { mbox: 'mailto:ada@example.com' },
+      completed: true,
+      success: null,
+      score: null,
+      statementCount: 2,
+      firstStatementAt: '2026-12-01T10:00:00.000Z',
+      lastStatementAt: '2026-12-01T10:20:00.000Z',
+    };
+    const fetchMock = vi
+      .fn<FetchLike>()
+      .mockResolvedValueOnce(jsonResponse(progress))
+      .mockResolvedValueOnce(jsonResponse({ code: 'registration_not_found', message: 'No statements for this registration' }, 404));
+    const client = new TincanClient({ baseUrl: 'https://e/api/v1', fetch: fetchMock, retries: 0 });
+
+    expect(await client.getRegistration('c/1', registration)).toEqual(progress);
+    const err = await client.getRegistration('c1', registration).catch((e: unknown) => e);
+    expect(err).toMatchObject({ status: 404, code: 'registration_not_found' });
+    expect(fetchMock.mock.calls[0]![0]).toBe(`https://e/api/v1/tincan/courses/c%2F1/registrations/${registration}`);
+    expect(fetchMock.mock.calls[0]![1].method).toBe('GET');
+  });
+
   it('is exposed on ScormClient sharing its HttpClient', () => {
     const client = new ScormClient({ baseUrl: 'https://e/api/v1' });
     expect(client.tincan).toBeInstanceOf(TincanClient);

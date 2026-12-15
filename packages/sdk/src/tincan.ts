@@ -7,6 +7,7 @@
 import type { Cmi5Learner } from './cmi5.js';
 import { HttpClient, type HttpClientOptions } from './http/http-client.js';
 import type { TincanActivity } from './resources.js';
+import type { XapiAgent } from './xapi.js';
 
 export interface TincanCourse {
   id: string;
@@ -35,6 +36,25 @@ export interface TincanLaunchResult {
   registration: string;
   /** When the LRS and content tokens in `url` stop working. */
   expiresAt: string;
+}
+
+/**
+ * A registration's progress, read from its statements. `completed`, `success`
+ * and `score` come from statements about the launch activity.
+ */
+export interface TincanRegistration {
+  registration: string;
+  courseId: string;
+  /** Actor of the registration's first statement. */
+  actor: XapiAgent;
+  completed: boolean;
+  /** `passed` → true, `failed` → false, null until the content reports either. */
+  success: boolean | null;
+  /** Latest scaled score, -1..1. */
+  score: number | null;
+  statementCount: number;
+  firstStatementAt: string;
+  lastStatementAt: string;
 }
 
 type Signal = { signal?: AbortSignal };
@@ -78,5 +98,13 @@ export class TincanClient {
    */
   launch(courseId: string, body: TincanLaunchRequest, options?: Signal): Promise<TincanLaunchResult> {
     return this.http.post<TincanLaunchResult>(`tincan/courses/${enc(courseId)}/launch`, body, sig(options));
+  }
+
+  /** `404 registration_not_found` until the content has sent a statement. */
+  getRegistration(courseId: string, registration: string, options?: Signal): Promise<TincanRegistration> {
+    return this.http.get<TincanRegistration>(
+      `tincan/courses/${enc(courseId)}/registrations/${enc(registration)}`,
+      sig(options),
+    );
   }
 }
