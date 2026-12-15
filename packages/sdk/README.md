@@ -37,7 +37,7 @@ namespaces:
 | `client.analytics` | `overview()`, `course(id)`, `learner(id)` |
 | `client.xapi` | the built-in LRS — see [xAPI](#xapi) |
 | `client.cmi5` | cmi5 courses, registrations, launch, waive, learner preferences — see [cmi5](#cmi5) |
-| `client.tincan` | xAPI (Tin Can) package import, list, delete, launch, registrations and their progress — see [xAPI (Tin Can) packages](#xapi-tin-can-packages) |
+| `client.tincan` | xAPI (Tin Can) package import, list, delete, launch, registrations, their progress and revocation — see [xAPI (Tin Can) packages](#xapi-tin-can-packages) |
 | `client.webhooks` | webhook endpoints, test events, delivery log — see [Webhooks](#webhooks) |
 | `client.certificates` | completion certificates, PDFs, revocation, public verification — see [Certificates](#certificates) |
 | `client.events` | the live event stream (Server-Sent Events) — see [Live events](#live-events) |
@@ -230,6 +230,14 @@ Pass `actor` or `learnerId` (as for `launch()`) to list one learner's registrati
 
 ```ts
 const mine = await client.tincan.listRegistrations(course.id, { learnerId: 'u-42' });
+```
+
+`revokeRegistration()` cuts off every open launch of a registration: the LRS
+answers their `auth` tokens with `401 invalid_session`. Statements already sent
+are kept, and launching the registration again issues a new token:
+
+```ts
+const { revoked } = await client.tincan.revokeRegistration(course.id, registration);
 ```
 
 ## Webhooks
