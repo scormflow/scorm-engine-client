@@ -33,7 +33,7 @@ export type { MemoryTransportOptions } from './transports/memory.js';
 export { LocalStorageTransport } from './transports/local-storage.js';
 export type { LocalStorageTransportOptions, StorageLike } from './transports/local-storage.js';
 
-export { ResourceClient } from './resources.js';
+export { ResourceClient, uploadedContentType } from './resources.js';
 export type {
   ResourceClientOptions,
   Course,
@@ -53,7 +53,11 @@ export type {
   EngineHealth,
   ReadinessReport,
   ReadinessCheckStatus,
+  PackageContentType,
   PackageValidationReport,
+  TincanActivity,
+  TincanPackage,
+  ValidateCourseOptions,
   ValidationCategory,
   ValidationIssue,
   ValidationSeverity,
@@ -129,6 +133,22 @@ export type {
   Cmi5ValidationReport,
   Cmi5WaiveReason,
 } from './cmi5.js';
+
+export { TincanClient } from './tincan.js';
+export type {
+  TincanCourse,
+  TincanCourseList,
+  TincanLaunch,
+  TincanLaunchList,
+  TincanLaunchRequest,
+  TincanLaunchResult,
+  TincanCourseSummary,
+  TincanRegistration,
+  TincanRegistrationList,
+  TincanRevokeResult,
+  TincanUnstartedRegistration,
+  TincanUnstartedRegistrationList,
+} from './tincan.js';
 
 export {
   constructWebhookEvent,

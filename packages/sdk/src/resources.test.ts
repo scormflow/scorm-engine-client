@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { ResourceClient } from './resources.js';
+import { ResourceClient, uploadedContentType } from './resources.js';
 import type { FetchLike } from './http/http-client.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -99,9 +99,36 @@ describe('ResourceClient', () => {
     expect(res.id).toBe('c9');
   });
 
+  it('reads the content type of a package rejected for a missing manifest', async () => {
+    const fetchMock = vi
+      .fn<FetchLike>()
+      .mockResolvedValueOnce(
+        jsonResponse({ code: 'missing_manifest', message: 'it holds H5P content', details: { contentType: 'h5p' } }, 422),
+      )
+      // Engines before content-type detection send no details.
+      .mockResolvedValueOnce(jsonResponse({ code: 'missing_manifest', message: 'not found' }, 422));
+    const rc = new ResourceClient({ baseUrl: 'https://x/v1', fetch: fetchMock, retries: 0 });
+
+    const err = await rc.uploadCourse(new Blob(['zip-bytes'])).catch((e: unknown) => e);
+    expect(uploadedContentType(err)).toBe('h5p');
+
+    const older = await rc.uploadCourse(new Blob(['zip-bytes'])).catch((e: unknown) => e);
+    expect(uploadedContentType(older)).toBeNull();
+    expect(uploadedContentType(new Error('x'))).toBeNull();
+  });
+
+  it('returns null content type for upload errors other than missing_manifest', async () => {
+    const fetchMock = vi.fn<FetchLike>(async () => jsonResponse({ code: 'no_scos', message: 'none' }, 422));
+    const rc = new ResourceClient({ baseUrl: 'https://x/v1', fetch: fetchMock, retries: 0 });
+
+    const err = await rc.uploadCourse(new Blob(['zip-bytes'])).catch((e: unknown) => e);
+    expect(uploadedContentType(err)).toBeNull();
+  });
+
   it('validates a package as multipart and returns the report, valid or not', async () => {
     const report = {
       valid: false,
+      contentType: 'scorm',
       version: 'SCORM_1_2',
       errors: [
         { code: 'missing_launch_file', severity: 'error', category: 'resources', message: 'gone', path: 'a.html' },
@@ -121,7 +148,33 @@ describe('ResourceClient', () => {
     expect(init.method).toBe('POST');
     expect((init.body as FormData).get('file')).toBeInstanceOf(Blob);
     expect(res.valid).toBe(false);
+    expect(res.contentType).toBe('scorm');
     expect(res.errors[0]?.code).toBe('missing_launch_file');
+  });
+
+  it('validates cmi5 and xAPI packages too with accept: any', async () => {
+    const launchActivity = { id: 'https://example.com/story', type: null, name: 'Story', description: null, launch: 'story.html' };
+    const report = {
+      valid: true,
+      packageType: 'xapi',
+      contentType: 'xapi',
+      version: null,
+      errors: [],
+      warnings: [],
+      info: [],
+      stats: { fileCount: 2, totalBytes: 20, launchableCount: 1, scannedFiles: 1 },
+      manifest: null,
+      cmi5Structure: null,
+      tincanPackage: { title: 'Story', activities: [launchActivity], launchActivity },
+    };
+    const fetchMock = vi.fn<FetchLike>(async () => jsonResponse(report));
+    const rc = new ResourceClient({ baseUrl: 'https://x/v1', apiKey: 'k', fetch: fetchMock, retries: 0 });
+
+    const res = await rc.validateCourse(new Blob(['zip-bytes']), { accept: 'any' });
+
+    expect(fetchMock.mock.calls[0]![0]).toBe('https://x/v1/courses/validate?accept=any');
+    expect(res.packageType).toBe('xapi');
+    expect(res.tincanPackage?.launchActivity.launch).toBe('story.html');
   });
 
   it('surfaces HTTP errors', async () => {
